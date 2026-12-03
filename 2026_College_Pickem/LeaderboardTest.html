@@ -115,7 +115,7 @@
             color: #ffffff;
         }
 
-        /* CFP TRACKER DRAWER */
+        /* CFP TRACKER DRAWER (12-TEAM & 24-TEAM EXPANSION) */
         .cfp-drawer {
             width: 100%;
             max-width: 480px;
@@ -136,6 +136,33 @@
             cursor: pointer;
             background: #0f172a;
             border-bottom: 1px solid #1e293b;
+        }
+
+        .cfp-mode-switch {
+            display: flex;
+            background: #0b1120;
+            border-bottom: 2px solid #334155;
+            padding: 0.35rem 0.5rem;
+            gap: 0.4rem;
+        }
+
+        .cfp-mode-btn {
+            flex: 1;
+            background: #1e293b;
+            border: 1px solid #475569;
+            color: #94a3b8;
+            font-family: var(--pixel-font);
+            font-size: 0.42rem;
+            padding: 0.4rem 0.2rem;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .cfp-mode-btn.active {
+            background: var(--retro-blue);
+            color: #000;
+            border-color: #fff;
+            font-weight: bold;
         }
 
         .cfp-list {
@@ -159,6 +186,78 @@
         .cfp-seed {
             color: var(--retro-yellow);
             font-weight: bold;
+        }
+
+        /* 24-TEAM BRACKET TREE STYLES */
+        .cfp-24-container {
+            padding: 0.5rem;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .cfp-24-byes-box {
+            background: #090d16;
+            border: 2px dashed var(--retro-yellow);
+            padding: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .cfp-24-byes-title {
+            color: var(--retro-yellow);
+            font-size: 0.46rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .cfp-byes-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.3rem;
+        }
+
+        .bye-pill {
+            background: #1e293b;
+            border: 1px solid #334155;
+            padding: 0.3rem;
+            font-size: 0.42rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .cfp-24-tree {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.45rem;
+        }
+
+        .r1-bracket-node {
+            background: #0f172a;
+            border: 1px solid #334155;
+            padding: 0.4rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .r1-game-hdr {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.4rem;
+            color: var(--retro-blue);
+            border-bottom: 1px dashed #334155;
+            padding-bottom: 0.2rem;
+        }
+
+        .r1-matchup-row {
+            display: flex;
+            justify-content: space-between;
+            background: #1e293b;
+            padding: 0.3rem 0.4rem;
+            font-size: 0.44rem;
+            border: 1px solid #475569;
         }
 
         header {
@@ -794,8 +893,10 @@
             font-weight: bold;
         }
 
+        /* COMPACT CHAMPIONSHIP COLUMN FOR MOBILE PHONES */
         .championship-col {
-            min-width: 220px;
+            min-width: 170px;
+            max-width: 190px;
         }
 
         .natty-winner-showcase {
@@ -803,21 +904,21 @@
             border: 2px solid var(--retro-yellow);
             color: var(--retro-yellow);
             text-align: center;
-            padding: 0.55rem;
-            font-size: 0.55rem;
+            padding: 0.4rem 0.3rem;
+            font-size: 0.46rem;
             font-weight: bold;
-            line-height: 1.4;
+            line-height: 1.3;
         }
 
         .jackpot-breakdown-sub {
-            margin-top: 0.35rem;
-            padding-top: 0.35rem;
+            margin-top: 0.25rem;
+            padding-top: 0.25rem;
             border-top: 1px dashed #92400e;
-            font-size: 0.42rem;
+            font-size: 0.38rem;
             color: #fde047;
             display: flex;
             flex-direction: column;
-            gap: 0.2rem;
+            gap: 0.15rem;
             text-align: left;
         }
 
@@ -860,6 +961,7 @@
     <div class="top-nav">
         <a href="ViewPicks.html" class="nav-link-btn">&lt; VIEW PICKS</a>
         <a href="SamplePickemPage.html" class="nav-link-btn">MAKE PICKS</a>
+        <a href="SeasonWrapped.html" class="nav-link-btn">WRAPPED</a>
         <a href="ViewGames.html" class="nav-link-btn">LIVE GAMES &gt;</a>
     </div>
 
@@ -871,14 +973,29 @@
         </marquee>
     </div>
 
-    <!-- LIVE CFP SEEDINGS DRAWER -->
+    <!-- DUAL-MODE CFP DRAWER (12-TEAM & 24-TEAM EXPANSION) -->
     <div class="cfp-drawer">
         <div class="cfp-header" onclick="toggleCFP()">
-            <span>🏈 PROJECTED CFP TOP 12</span>
+            <span id="cfp-drawer-title">🏈 PLAYOFF SEEDINGS & BRACKET</span>
             <span id="cfp-toggle-arrow">▼</span>
         </div>
-        <div class="cfp-list" id="cfp-teams-list" style="display: none;">
-            <div class="empty-slate" style="font-size:0.5rem; padding: 0.5rem;">FETCHING CFP SEEDS...</div>
+        
+        <div id="cfp-drawer-body" style="display: none;">
+            <div class="cfp-mode-switch">
+                <button type="button" class="cfp-mode-btn active" id="btn-mode-12" onclick="switchCFPView(12)">12-TEAM CFP</button>
+                <button type="button" class="cfp-mode-btn" id="btn-mode-24" onclick="switchCFPView(24)">24-TEAM EXPANSION</button>
+            </div>
+
+            <!-- 12-TEAM GRID -->
+            <div class="cfp-list" id="cfp-teams-list">
+                <div class="empty-slate" style="font-size:0.5rem; padding: 0.5rem;">FETCHING CFP SEEDS...</div>
+            </div>
+
+            <!-- 24-TEAM BRACKET TREE -->
+            <div class="cfp-24-container" id="cfp-24-view" style="display: none;">
+                <div class="cfp-24-byes-box" id="cfp-24-byes"></div>
+                <div class="cfp-24-tree" id="cfp-24-tree-matchups"></div>
+            </div>
         </div>
     </div>
 
@@ -961,12 +1078,12 @@
                         <span class="step-num">STEP 3</span> SEED THE FINAL 12 TEAMS (1 TO 12)
                     </div>
                     <div class="sec-help">
-                        Seeds #1-#4 receive 1st round byes. Pick seeds in order. Every correct seed earned accumulates towards your season bank!
+                        Seeds #1-#4 get 1st round byes. Pick in order! Each team in the final field gets its win value, plus an <strong>exact position bonus (+3W each)</strong>!
                     </div>
                     
                     <div class="cfp-summary-banner">
                         <span>SEEDS: <strong id="seeds-filled-count" style="color:var(--retro-yellow);">0</strong>/12</span>
-                        <span>ACCUMULATED VALUE: <strong id="total-bracket-odds-pts" style="color:var(--retro-green);">0</strong> WINS</span>
+                        <span>MAX POSSIBLE: <strong id="total-bracket-odds-pts" style="color:var(--retro-green);">0</strong> WINS</span>
                     </div>
 
                     <div class="seeds-pick-slots" id="bracket-seeds-slots"></div>
@@ -987,7 +1104,7 @@
                     <div class="bracket-sec-hdr">
                         <span class="step-num">STEP 4</span> PLAYOFF BRACKET KNOCKOUT & NATTY JACKPOT
                     </div>
-                    <div class="sec-help">Swipe horizontally to view rounds! Every game won adds wins. The Natty Winner unlocks the accumulated Jackpot!</div>
+                    <div class="sec-help">Every correct game winner earns <strong>+5 wins PLUS the team's odds value</strong>! Sweep every round to trigger the <strong>+20W Perfection Bonus</strong>!</div>
                     
                     <div class="bracket-tree-container">
                         <div class="bracket-round-col">
@@ -1013,7 +1130,7 @@
                         </div>
 
                         <div class="bracket-round-col championship-col">
-                            <div class="round-hdr">🏆 NATIONAL TITLE</div>
+                            <div class="round-hdr">🏆 TITLE GAME</div>
                             <div class="matchup-node" id="node-natty"></div>
                             <div class="natty-winner-showcase" id="natty-winner-showcase">CHAMPION: ???</div>
                         </div>
@@ -1043,6 +1160,9 @@
 
         let activeUserUid = null;
         let activeModalWeek = 1;
+
+        let liveCFPRanks = [];
+        let currentCFPMode = 12;
 
         // ========================================================
         // 1. DATA CONFIGURATION: EXACT ODDS & WIN FORMULAS
@@ -1253,7 +1373,6 @@
             return Math.min(300, Math.round(110 + (num - 40000) / 500));
         }
 
-        // Expanded Natty Title Bonus based on Championship lines
         function getNattyBonusWins(teamName) {
             const oddsStr = NATIONAL_CHAMP_ODDS[teamName] || "+5000";
             const num = parseInt(oddsStr.replace('+', ''), 10);
@@ -1300,11 +1419,9 @@
                     return;
                 }
 
-                // 1. If NO record exists in database, OR admin flagged needs_reentry == true
                 if (!data || data.needs_reentry === true) {
                     launchMandatoryModal();
                 } else {
-                    // Valid active submission exists in database -> keep page unlocked
                     modal.classList.remove('show-mandatory');
                     document.body.style.overflow = "auto";
                 }
@@ -1368,39 +1485,49 @@
             renderPoolChips();
         }
 
+        // ========================================================
+        // DYNAMIC POTENTIAL WINS ENGINE (WITH ACCUMULATED RULES)
+        // ========================================================
         function getBracketBreakdown() {
-            let seedBank = 0;
+            let fieldBaseBank = 0;
+            let exactPositionBonus = 0;
             let matchBank = 0;
             let nattyBonus = 0;
+            const perfectSweepBonus = 20;
 
             assignedSeeds.filter(Boolean).forEach(t => {
-                seedBank += getBonusMultiplier(t.odds);
+                fieldBaseBank += getBonusMultiplier(t.odds);
+                exactPositionBonus += 3;
             });
 
             bracketPicks.r1.filter(Boolean).forEach(tName => {
                 const teamObj = assignedSeeds.find(s => s && s.team === tName);
-                if (teamObj) matchBank += getBonusMultiplier(teamObj.odds);
+                matchBank += (5 + getBonusMultiplier(teamObj ? teamObj.odds : '+300'));
             });
 
             bracketPicks.qf.filter(Boolean).forEach(tName => {
                 const teamObj = assignedSeeds.find(s => s && s.team === tName);
-                if (teamObj) matchBank += getBonusMultiplier(teamObj.odds);
+                matchBank += (5 + getBonusMultiplier(teamObj ? teamObj.odds : '+300'));
             });
 
             bracketPicks.sf.filter(Boolean).forEach(tName => {
                 const teamObj = assignedSeeds.find(s => s && s.team === tName);
-                if (teamObj) matchBank += getBonusMultiplier(teamObj.odds);
+                matchBank += (5 + getBonusMultiplier(teamObj ? teamObj.odds : '+300'));
             });
 
             if (bracketPicks.champion) {
+                matchBank += (5 + getBonusMultiplier(assignedSeeds.find(s => s && s.team === bracketPicks.champion)?.odds || '+300'));
                 nattyBonus = getNattyBonusWins(bracketPicks.champion);
             }
 
             return {
-                seedBank,
+                fieldBaseBank,
+                exactPositionBonus,
+                seedTotal: fieldBaseBank + exactPositionBonus,
                 matchBank,
                 nattyBonus,
-                total: seedBank + matchBank + nattyBonus
+                perfectSweepBonus,
+                total: fieldBaseBank + exactPositionBonus + matchBank + nattyBonus + perfectSweepBonus
             };
         }
 
@@ -1467,7 +1594,7 @@
                 if (currentTeam) {
                     const pts = getBonusMultiplier(currentTeam.odds);
                     slot.innerHTML = `
-                        <span><span class="seed-badge-indicator">#${seedNum}</span> ${currentTeam.team} <strong style="color:var(--retro-green);">(+${pts}W)</strong>${byeTag}</span>
+                        <span><span class="seed-badge-indicator">#${seedNum}</span> ${currentTeam.team} <strong style="color:var(--retro-green);">(+${pts}W)</strong> <span style="color:var(--retro-yellow); font-size:0.35rem;">[+3W POS]</span>${byeTag}</span>
                         <span class="clear-seed-x" onclick="removeSeed(${i})">X</span>
                     `;
                 } else {
@@ -1541,17 +1668,17 @@
 
             r1Matchups.forEach(m => {
                 const node = document.getElementById(`node-r1-g${m.g + 1}`);
-                const pts1 = getBonusMultiplier(m.t1.odds);
-                const pts2 = getBonusMultiplier(m.t2.odds);
+                const winVal1 = 5 + getBonusMultiplier(m.t1.odds);
+                const winVal2 = 5 + getBonusMultiplier(m.t2.odds);
 
                 node.innerHTML = `
                     <div class="team-slot-pick ${bracketPicks.r1[m.g] === m.t1.team ? 'winner' : ''}" onclick="pickR1Winner(${m.g}, '${m.t1.team}')">
                         <span>#${m.seed1} ${m.t1.team}</span>
-                        <span style="color:var(--retro-green);">+${pts1}W</span>
+                        <span style="color:var(--retro-green);">+${winVal1}W</span>
                     </div>
                     <div class="team-slot-pick ${bracketPicks.r1[m.g] === m.t2.team ? 'winner' : ''}" onclick="pickR1Winner(${m.g}, '${m.t2.team}')">
                         <span>#${m.seed2} ${m.t2.team}</span>
-                        <span style="color:var(--retro-green);">+${pts2}W</span>
+                        <span style="color:var(--retro-green);">+${winVal2}W</span>
                     </div>
                 `;
             });
@@ -1580,12 +1707,12 @@
 
             qfSetup.forEach(m => {
                 const node = document.getElementById(`node-qf-g${m.g + 1}`);
-                const byePts = getBonusMultiplier(m.bye.odds);
+                const byePts = 5 + getBonusMultiplier(m.bye.odds);
                 
                 let oppHtml = `<div class="team-slot-pick" style="color:#64748b; cursor:default;"><span>WAITING R1...</span></div>`;
                 if (m.opponent) {
                     const oppTeamObj = assignedSeeds.find(s => s && s.team === m.opponent);
-                    const oppPts = getBonusMultiplier(oppTeamObj ? oppTeamObj.odds : '+300');
+                    const oppPts = 5 + getBonusMultiplier(oppTeamObj ? oppTeamObj.odds : '+300');
                     oppHtml = `
                         <div class="team-slot-pick ${bracketPicks.qf[m.g] === m.opponent ? 'winner' : ''}" onclick="pickQFWinner(${m.g}, '${m.opponent}')">
                             <span>${m.opponent}</span>
@@ -1622,7 +1749,7 @@
             const getTeamHtml = (t, sfIdx) => {
                 if (!t) return `<div class="team-slot-pick" style="color:#64748b; cursor:default;"><span>WAITING QF...</span></div>`;
                 const teamObj = assignedSeeds.find(s => s && s.team === t);
-                const pts = getBonusMultiplier(teamObj ? teamObj.odds : '+300');
+                const pts = 5 + getBonusMultiplier(teamObj ? teamObj.odds : '+300');
                 return `
                     <div class="team-slot-pick ${bracketPicks.sf[sfIdx] === t ? 'winner' : ''}" onclick="pickSFWinner(${sfIdx}, '${t}')">
                         <span>${t}</span>
@@ -1651,798 +1778,12 @@
             const nattyNode = document.getElementById('node-natty');
 
             const getNattySlotHtml = (team) => {
-                if (!team) return `<div class="team-slot-pick" style="color:#64748b; cursor:default;"><span>WAITING SF...</span></div>`;
+                if (!team) return `<div class="team-slot-pick" style="color:#64748b; cursor:default; font-size:0.38rem; padding:0.3rem;"><span>WAITING SF...</span></div>`;
                 const nattyOdds = NATIONAL_CHAMP_ODDS[team] || '+5000';
                 return `
-                    <div class="team-slot-pick ${bracketPicks.champion === team ? 'winner' : ''}" onclick="pickChampion('${team}')">
-                        <span>${team} (${nattyOdds})</span>
-                        <span style="color:var(--retro-yellow); font-weight:bold;">👑 PICK NATTY</span>
+                    <div class="team-slot-pick ${bracketPicks.champion === team ? 'winner' : ''}" style="padding:0.32rem 0.25rem; font-size:0.4rem;" onclick="pickChampion('${team}')">
+                        <span>${team}</span>
+                        <span style="color:var(--retro-yellow); font-size:0.35rem;">${nattyOdds}</span>
                     </div>
                 `;
             };
-
-            nattyNode.innerHTML = getNattySlotHtml(c1) + getNattySlotHtml(c2);
-
-            const showcase = document.getElementById('natty-winner-showcase');
-            const bk = getBracketBreakdown();
-
-            if (bracketPicks.champion) {
-                showcase.innerHTML = `
-                    👑 CHAMPION: ${bracketPicks.champion.toUpperCase()}
-                    <div class="jackpot-breakdown-sub">
-                        <span>• SEEDING ACCUMULATION: +${bk.seedBank} WINS</span>
-                        <span>• MATCHUPS WON RUN: +${bk.matchBank} WINS</span>
-                        <span>• NATTY TITLE JACKPOT: +${bk.nattyBonus} WINS</span>
-                        <span style="color:var(--retro-green); font-weight:bold; border-top:1px solid #475569; padding-top:2px;">
-                          TOTAL POTENTIAL WINS: +${bk.total} WINS
-                        </span>
-                    </div>
-                `;
-            } else {
-                showcase.innerHTML = `
-                    CHAMPION: ???
-                    <div style="font-size:0.42rem; color:#94a3b8; margin-top:0.25rem;">
-                        SELECT A TEAM ABOVE TO UNLOCK THE NATTY JACKPOT ACCUMULATOR
-                    </div>
-                `;
-            }
-
-            document.getElementById('total-bracket-odds-pts').innerText = bk.total;
-            checkFormCompletion();
-        }
-
-        function pickChampion(teamName) {
-            bracketPicks.champion = teamName;
-            renderNationalChampionship();
-        }
-
-        async function submitExpertQuestionnaire() {
-            const warningConfirmed = confirm(
-                "🚨 FINAL WARNING - READ CAREFULLY 🚨\n\n" +
-                "Once you lock in your Expert Picks, they are 100% PERMANENT!\n" +
-                "• You cannot change or edit any picks.\n" +
-                "• This questionnaire will NEVER appear again unless reset by the admin.\n" +
-                "• All accumulated bracket and Natty Jackpot points will decide your final standing.\n\n" +
-                "Are you completely confident in your selections?"
-            );
-
-            if (!warningConfirmed) return;
-
-            const retentionGuess = parseInt(document.getElementById('expert-retention-input').value, 10);
-            const confChamps = {};
-            Object.keys(EXPERT_CONF_ODDS).forEach(conf => {
-                const elId = `expert-conf-${conf.replace(/[^a-zA-Z0-9]/g, '_')}`;
-                const el = document.getElementById(elId);
-                if (el) confChamps[conf] = el.value;
-            });
-
-            const bk = getBracketBreakdown();
-
-            const payload = {
-                device_uid: deviceUID,
-                initial_retention_guess: retentionGuess,
-                conf_champs: confChamps,
-                cfp_seeds: assignedSeeds,
-                bracket_winners: bracketPicks,
-                total_bracket_potential_pts: bk.total,
-                needs_reentry: false,
-                created_at: new Date().toISOString()
-            };
-
-            const submitBtn = document.getElementById('lock-in-picks-btn');
-            submitBtn.disabled = true;
-            submitBtn.innerText = "PERMANENTLY LOCKING IN...";
-
-            try {
-                const { error } = await supabaseClient
-                    .from('user_expert_cfb_bracket')
-                    .upsert(payload, { onConflict: 'device_uid' });
-
-                if (error) throw error;
-
-                alert("✓ PICKS PERMANENTLY LOCKED IN!\nWelcome to the Leaderboard, Coach.");
-                
-                document.body.style.overflow = "auto";
-                const modal = document.getElementById('expert-cfb-modal');
-                if (modal) modal.classList.remove('show-mandatory');
-                
-            } catch (err) {
-                alert("Submission failed: " + err.message);
-                submitBtn.disabled = false;
-                submitBtn.innerText = "✓ LOCK IN EXPERT PICKS & ENTER LEADERBOARD";
-            }
-        }
-
-        // ========================================================
-        // 3. CFP SEEDING WIDGET (DRAWER)
-        // ========================================================
-        async function fetchCFPPlayoffTeams() {
-            const listEl = document.getElementById('cfp-teams-list');
-            try {
-                const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/football/college-football/rankings');
-                const data = await res.json();
-                
-                const poll = data.rankings.find(r => r.name.toLowerCase().includes('playoff')) || data.rankings[0];
-                if (!poll || !poll.ranks) return;
-
-                const top12 = poll.ranks.slice(0, 12);
-                listEl.innerHTML = top12.map(item => `
-                    <div class="cfp-team-pill">
-                        <span class="cfp-seed">#${item.current}</span>
-                        <span style="color:#fff;">${item.team.abbreviation || item.team.shortDisplayName}</span>
-                        <span style="color:#64748b; font-size:0.4rem; margin-left:auto;">${item.recordSummary}</span>
-                    </div>
-                `).join('');
-            } catch (err) {
-                listEl.innerHTML = `<div style="color:#ef4444; font-size:0.45rem; padding:0.5rem;">FAILED TO LOAD CFP SEEDS</div>`;
-            }
-        }
-
-        function toggleCFP() {
-            const listEl = document.getElementById('cfp-teams-list');
-            const arrow = document.getElementById('cfp-toggle-arrow');
-            const isOpen = listEl.style.display === 'grid';
-            listEl.style.display = isOpen ? 'none' : 'grid';
-            arrow.innerText = isOpen ? '▼' : '▲';
-        }
-
-        // ========================================================
-        // 4. LEADERBOARD COMPUTATION & ANALYST LOGIC
-        // ========================================================
-        function getRepScoreColor(pct) {
-            const p = Math.max(0.0, Math.min(100.0, parseFloat(pct) || 0));
-            if (p < 50.0) {
-                const ratio = p / 50.0;
-                const r = Math.round(153 + (250 - 153) * ratio);
-                const g = Math.round(27 + (204 - 27) * ratio);
-                const b = Math.round(21 + (128 - 21) * ratio);
-                return `rgb(${r}, ${g}, ${b})`;
-            } else if (p < 75.0) {
-                const ratio = (p - 50.0) / 25.0;
-                const r = Math.round(250 + (74 - 250) * ratio);
-                const g = Math.round(204 + (222 - 204) * ratio);
-                const b = Math.round(21 + (128 - 21) * ratio);
-                return `rgb(${r}, ${g}, ${b})`;
-            } else {
-                return `#4ade80`;
-            }
-        }
-
-        function getAnalystRoastBadge(rank, totalUsers, winPct, totalGames) {
-            if (totalGames === 0) {
-                return { title: "BENCHWARMER", color: "#64748b", borderColor: "#475569" };
-            }
-            if (rank === 1) {
-                return { title: "THE PROPHET 👑", color: "#facc15", borderColor: "#facc15" };
-            }
-            if (rank === 2) {
-                return { title: "FIRST LOSER 🥈", color: "#38bdf8", borderColor: "#38bdf8" };
-            }
-            if (rank === totalUsers && totalUsers > 2) {
-                return { title: "DOORMAT 🤡", color: "#ef4444", borderColor: "#ef4444" };
-            }
-            if (winPct >= 65.0) {
-                return { title: "LUCKY GUESSER 🍀", color: "#4ade80", borderColor: "#4ade80" };
-            } else if (winPct >= 55.0) {
-                return { title: "STAT FRAUD 📊", color: "#38bdf8", borderColor: "#38bdf8" };
-            } else if (winPct >= 45.0) {
-                return { title: "MID CLOWN 🎪", color: "#c084fc", borderColor: "#c084fc" };
-            } else {
-                return { title: "TV FRAUD 📺💀", color: "#ef4444", borderColor: "#ef4444" };
-            }
-        }
-
-        async function fetchAllPicks() {
-            let all = [];
-            let from = 0;
-            const pageSize = 1000;
-            let hasMore = true;
-
-            while (hasMore) {
-                const { data, error } = await supabaseClient
-                    .from('picks')
-                    .select('id, device_uid, week_number, card_id, chosen_team, espn_game_id, created_at')
-                    .order('id', { ascending: true })
-                    .range(from, from + pageSize - 1);
-
-                if (error) throw error;
-                if (data && data.length > 0) {
-                    all = all.concat(data);
-                    from += pageSize;
-                    if (data.length < pageSize) hasMore = false;
-                } else {
-                    hasMore = false;
-                }
-            }
-            return all;
-        }
-
-        function findUserPickForGame(userPicks, weekNum, espnGameId, cardIndex, homeName, awayName) {
-            const cardIdStr = `card-${cardIndex}`;
-            const targetId = String(espnGameId);
-
-            const byGameId = userPicks.filter(p => {
-                if (p.week_number !== weekNum) return false;
-                return String(p.espn_game_id) === targetId || String(p.card_id) === targetId;
-            });
-
-            if (byGameId.length > 0) {
-                return byGameId[byGameId.length - 1];
-            }
-
-            const byCard = userPicks.filter(p => {
-                if (p.week_number !== weekNum) return false;
-                const cId = String(p.card_id || '');
-                if (cId === cardIdStr || cId === String(cardIndex)) {
-                    return p.chosen_team === homeName || p.chosen_team === awayName;
-                }
-                return false;
-            });
-
-            if (byCard.length > 0) {
-                return byCard[byCard.length - 1];
-            }
-
-            return null;
-        }
-
-        async function generateAnalystTicker() {
-            const tickerEl = document.getElementById('analyst-news-ticker');
-            if (!tickerEl) return;
-
-            try {
-                const headlines = [];
-                const wrongRoasts = [
-                    (w, name, team) => `📺 WEEK ${w}: ${name} SWORE ${team} WAS A LOCK AND GOT UTTERLY EMBARRASSED!`,
-                    (w, name, team) => `🤡 WEEK ${w}: "PRAY FOR ${name}," WHO INSISTED ${team} COULDN'T LOSE!`,
-                    (w, name, team) => `🚨 RECAP: ${name}'S WEEK ${w} FAITH IN ${team} BACKFIRED IN HISTORIC FASHION!`,
-                    (w, name, team) => `📉 WEEK ${w}: ${name} BOUGHT THE ${team} HYPE AND IT COST THEM DEARLY!`
-                ];
-
-                const rightFlexes = [
-                    (w, name, team) => `🔥 WEEK ${w}: ${name} PREDICTED A ${team} VICTORY AND NAILED IT!`,
-                    (w, name, team) => `🎓 WEEK ${w}: ${name} LOOKED LIKE A GENIUS CALLING THE ${team} WIN!`,
-                    (w, name, team) => `📈 RECAP: ${name} MASTERCLASS IN WEEK ${w} TAKING ${team} TO THE BANK!`
-                ];
-
-                const loneWolfFlexes = [
-                    (w, name, team) => `👑 WEEK ${w} HERO: ${name} WAS THE ONLY PERSON TO BELIEVE IN ${team} AND CRUSHED!`,
-                    (w, name, team) => `🐐 WEEK ${w}: NOBODY BELIEVED IN ${team} EXCEPT ${name}. ABSOLUTE LEGEND!`
-                ];
-
-                const fanRoasts = [
-                    (name) => `📞 CALLER FROM TIFTON: "SOMEONE TAKE AWAY ${name}'S ANALYST CARD IMMEDIATELY!"`,
-                    (name) => `💬 FAN POLL: 92% OF VIEWERS AGREE THAT ${name} CANNOT READ A STAT SHEET.`,
-                    (name) => `📰 SPORTS MAILBAG: 'IS ${name} THE MOST FRAUDULENT ANALYST ON TELEVISION?'`,
-                    (name) => `📻 CALLER FROM ATLANTA: "${name} COST ME MY PARLAY AND MY SANITY!"`
-                ];
-
-                const leagueNews = [
-                    `🚨 BREAKING: CFP COMMITTEE STANDINGS UNDER FIRE BY COACHES ACROSS THE NATION!`,
-                    `📊 ANALYST DESK ALERT: STAT FRAUDS EXPOSED AFTER DISASTROUS SLATE RESULTS!`,
-                    `🔥 SOURCES: EXPERT CFP HAIL MARY PICKS SHAKING UP SEASON REPUTATION SCORES!`,
-                    `🏈 LEAGUE HEADLINES: DRAMA MOUNTS ON LIVE AIR AT THE LEAGUE ANALYST DESK!`
-                ];
-
-                const evaluatedPicks = [];
-
-                Object.keys(globalGamesCache).forEach(weekNum => {
-                    const events = globalGamesCache[weekNum] || [];
-                    const weekSlates = globalSlates.filter(s => s.week_number === parseInt(weekNum));
-
-                    weekSlates.forEach((slate, idx) => {
-                        const gameId = String(slate.espn_game_id);
-                        const event = events.find(e => String(e.id) === gameId);
-
-                        if (event && event.status.type.state === 'post') {
-                            const comp = event.competitions[0];
-                            const home = comp.competitors.find(c => c.homeAway === 'home');
-                            const away = comp.competitors.find(c => c.homeAway === 'away');
-
-                            const homeName = home.team.abbreviation || home.team.shortDisplayName;
-                            const awayName = away.team.abbreviation || away.team.shortDisplayName;
-                            const homeScore = parseInt(home.score || '0');
-                            const awayScore = parseInt(away.score || '0');
-
-                            let winnerObj = null;
-                            if (homeScore > awayScore) winnerObj = home;
-                            else if (awayScore > homeScore) winnerObj = away;
-
-                            if (winnerObj) {
-                                const winnerNames = new Set([
-                                    (winnerObj.team.abbreviation || '').toUpperCase(),
-                                    (winnerObj.team.shortDisplayName || '').toUpperCase(),
-                                    (winnerObj.team.name || '').toUpperCase(),
-                                    (winnerObj.team.displayName || '').toUpperCase()
-                                ]);
-
-                                const gamePicks = [];
-                                globalProfiles.forEach(prof => {
-                                    const userAllPicks = globalPicks.filter(p => p.device_uid === prof.device_uid);
-                                    const pick = findUserPickForGame(userAllPicks, parseInt(weekNum), gameId, idx + 1, homeName, awayName);
-                                    if (pick && pick.chosen_team) {
-                                        gamePicks.push(pick);
-                                    }
-                                });
-
-                                gamePicks.forEach(p => {
-                                    const chosen = (p.chosen_team || '').trim().toUpperCase();
-                                    const isCorrect = winnerNames.has(chosen);
-
-                                    const pickedSameTeam = gamePicks.filter(gp => (gp.chosen_team || '').trim().toUpperCase() === chosen);
-                                    const isLoneWolf = isCorrect && (pickedSameTeam.length === 1) && (gamePicks.length > 2);
-
-                                    const foundUser = globalProfiles.find(u => u.device_uid === p.device_uid);
-                                    const userName = foundUser ? (foundUser.coach_name || foundUser.player_name || 'ANALYST').toUpperCase() : 'ANALYST';
-
-                                    evaluatedPicks.push({
-                                        week: weekNum,
-                                        userName,
-                                        team: p.chosen_team,
-                                        isCorrect,
-                                        isLoneWolf
-                                    });
-                                });
-                            }
-                        }
-                    });
-                });
-
-                if (evaluatedPicks.length > 0) {
-                    const userPicksGroup = {};
-                    evaluatedPicks.forEach(ep => {
-                        if (!userPicksGroup[ep.userName]) userPicksGroup[ep.userName] = [];
-                        userPicksGroup[ep.userName].push(ep);
-                    });
-
-                    Object.keys(userPicksGroup).forEach(userName => {
-                        const userPicks = userPicksGroup[userName];
-                        const lonePicks = userPicks.filter(p => p.isLoneWolf);
-                        const wrongPicks = userPicks.filter(p => !p.isCorrect);
-                        const rightPicks = userPicks.filter(p => p.isCorrect);
-
-                        if (lonePicks.length > 0) {
-                            const pick = lonePicks[Math.floor(Math.random() * lonePicks.length)];
-                            const tmpl = loneWolfFlexes[Math.floor(Math.random() * loneWolfFlexes.length)];
-                            headlines.push(tmpl(pick.week, userName, pick.team));
-                        } else if (wrongPicks.length > 0 && Math.random() < 0.7) {
-                            const pick = wrongPicks[Math.floor(Math.random() * wrongPicks.length)];
-                            const tmpl = wrongRoasts[Math.floor(Math.random() * wrongRoasts.length)];
-                            headlines.push(tmpl(pick.week, userName, pick.team));
-                        } else if (rightPicks.length > 0) {
-                            const pick = rightPicks[Math.floor(Math.random() * rightPicks.length)];
-                            const tmpl = rightFlexes[Math.floor(Math.random() * rightFlexes.length)];
-                            headlines.push(tmpl(pick.week, userName, pick.team));
-                        }
-
-                        if (Math.random() < 0.4) {
-                            const roastTmpl = fanRoasts[Math.floor(Math.random() * fanRoasts.length)];
-                            headlines.push(roastTmpl(userName));
-                        }
-                    });
-                }
-
-                headlines.push(...leagueNews);
-
-                for (let i = headlines.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [headlines[i], headlines[j]] = [headlines[j], headlines[i]];
-                }
-
-                tickerEl.innerText = headlines.join('   ---   ');
-            } catch (err) {
-                console.error("Failed to generate analyst ticker:", err);
-            }
-        }
-
-        async function loadLeaderboard() {
-            const container = document.getElementById('leaderboard-container');
-
-            try {
-                // 1. Fetch Users
-                const { data: profiles, error: profErr } = await supabaseClient
-                    .from('profiles')
-                    .select('device_uid, coach_name, player_name');
-                if (profErr) throw profErr;
-                globalProfiles = profiles || [];
-
-                // 2. Fetch Weekly Slates
-                const { data: slates, error: slateErr } = await supabaseClient
-                    .from('weekly_slates')
-                    .select('id, week_number, espn_game_id')
-                    .order('id', { ascending: true });
-                if (slateErr) throw slateErr;
-                globalSlates = slates || [];
-
-                // 3. Fetch all picks
-                globalPicks = await fetchAllPicks();
-
-                // 4. Fetch ESPN scores
-                const weeks = [...new Set(globalSlates.map(s => s.week_number))];
-                const gameEventMap = new Map();
-                globalGameConferenceMap = {};
-
-                for (const week of weeks) {
-                    try {
-                        const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=80&week=${week}`);
-                        const espnData = await res.json();
-                        globalGamesCache[week] = espnData.events || [];
-
-                        (espnData.events || []).forEach(event => {
-                            const eventId = String(event.id);
-                            gameEventMap.set(eventId, event);
-
-                            const comp = event.competitions[0];
-                            let confName = 'OTHER';
-
-                            if (comp.groups && comp.groups.shortName) {
-                                confName = comp.groups.shortName.toUpperCase();
-                            } else if (comp.competitors && comp.competitors[0] && comp.competitors[0].team.conferenceId) {
-                                const cId = String(comp.competitors[0].team.conferenceId);
-                                if (cId === '8') confName = 'SEC';
-                                else if (cId === '4') confName = 'BIG10';
-                                else if (cId === '1') confName = 'ACC';
-                                else if (cId === '12') confName = 'BIG12';
-                                else if (cId === '9') confName = 'PAC12';
-                            }
-
-                            if (confName.includes('SEC')) confName = 'SEC';
-                            else if (confName.includes('BIG TEN') || confName.includes('B1G') || confName.includes('BIG10')) confName = 'BIG10';
-                            else if (confName.includes('ACC')) confName = 'ACC';
-                            else if (confName.includes('BIG 12') || confName.includes('BIG12')) confName = 'BIG12';
-                            else if (confName.includes('PAC')) confName = 'PAC12';
-
-                            globalGameConferenceMap[eventId] = confName;
-                        });
-                    } catch (e) {
-                        console.error(`Failed to fetch ESPN data for week ${week}:`, e);
-                    }
-                }
-
-                // 5. Evaluate standings
-                globalUserConfStats = {};
-                const now = new Date();
-
-                const weekSlateGroups = {};
-                globalSlates.forEach(s => {
-                    if (!weekSlateGroups[s.week_number]) weekSlateGroups[s.week_number] = [];
-                    weekSlateGroups[s.week_number].push(s);
-                });
-                Object.keys(weekSlateGroups).forEach(w => {
-                    weekSlateGroups[w].sort((a, b) => a.id - b.id);
-                });
-
-                const userScores = globalProfiles.map(p => {
-                    const uid = p.device_uid;
-                    const userName = p.coach_name || p.player_name || 'ANALYST (' + uid.slice(0, 4) + ')';
-                    const userAllPicks = globalPicks.filter(pick => pick.device_uid === uid);
-
-                    let wins = 0;
-                    let losses = 0;
-
-                    globalUserConfStats[uid] = {};
-
-                    Object.keys(weekSlateGroups).forEach(weekStr => {
-                        const wNum = parseInt(weekStr);
-                        const slatesForWeek = weekSlateGroups[wNum];
-
-                        slatesForWeek.forEach((slate, idx) => {
-                            const gameId = String(slate.espn_game_id);
-                            const event = gameEventMap.get(gameId);
-                            if (!event) return;
-
-                            const comp = event.competitions[0];
-                            const home = comp.competitors.find(c => c.homeAway === 'home');
-                            const away = comp.competitors.find(c => c.homeAway === 'away');
-
-                            const homeName = home.team.abbreviation || home.team.shortDisplayName;
-                            const awayName = away.team.abbreviation || away.team.shortDisplayName;
-
-                            const gameDate = new Date(event.date);
-                            const state = event.status.type.state;
-                            const isLocked = (now >= gameDate || state !== 'pre');
-                            const conf = globalGameConferenceMap[gameId] || 'OTHER';
-
-                            if (!globalUserConfStats[uid][conf]) {
-                                globalUserConfStats[uid][conf] = { wins: 0, losses: 0 };
-                            }
-
-                            const pick = findUserPickForGame(userAllPicks, wNum, gameId, idx + 1, homeName, awayName);
-
-                            if (state === 'post') {
-                                const homeScore = parseInt(home.score || '0');
-                                const awayScore = parseInt(away.score || '0');
-                                let winnerNames = new Set();
-
-                                if (homeScore > awayScore) {
-                                    winnerNames = new Set([
-                                        (home.team.abbreviation || '').toUpperCase(),
-                                        (home.team.shortDisplayName || '').toUpperCase(),
-                                        (home.team.name || '').toUpperCase(),
-                                        (home.team.displayName || '').toUpperCase()
-                                    ]);
-                                } else if (awayScore > homeScore) {
-                                    winnerNames = new Set([
-                                        (away.team.abbreviation || '').toUpperCase(),
-                                        (away.team.shortDisplayName || '').toUpperCase(),
-                                        (away.team.name || '').toUpperCase(),
-                                        (away.team.displayName || '').toUpperCase()
-                                    ]);
-                                }
-
-                                if (pick && pick.chosen_team) {
-                                    const chosen = (pick.chosen_team || '').trim().toUpperCase();
-                                    if (winnerNames.has(chosen)) {
-                                        wins++;
-                                        globalUserConfStats[uid][conf].wins += 1;
-                                    } else {
-                                        losses++;
-                                        globalUserConfStats[uid][conf].losses += 1;
-                                    }
-                                } else {
-                                    losses++;
-                                    globalUserConfStats[uid][conf].losses += 1;
-                                }
-                            } else if (isLocked && (!pick || !pick.chosen_team)) {
-                                losses++;
-                                globalUserConfStats[uid][conf].losses += 1;
-                            }
-                        });
-                    });
-
-                    const totalGames = wins + losses;
-                    const winPct = totalGames > 0 ? ((wins / totalGames) * 100).toFixed(1) : "0.0";
-
-                    return {
-                        device_uid: uid,
-                        userName,
-                        wins,
-                        losses,
-                        totalGames,
-                        winPct: parseFloat(winPct)
-                    };
-                });
-
-                userScores.sort((a, b) => b.winPct - a.winPct || b.wins - a.wins);
-
-                // 6. Conference Kings
-                const confLeaders = {};
-                ['SEC', 'BIG10', 'ACC', 'BIG12', 'PAC12'].forEach(conf => {
-                    let bestPct = -1.0;
-                    let topCandidates = [];
-
-                    Object.keys(globalUserConfStats).forEach(uid => {
-                        const cStat = globalUserConfStats[uid][conf];
-                        if (cStat) {
-                            const cTotal = cStat.wins + cStat.losses;
-                            if (cTotal >= 2) {
-                                const cPct = (cStat.wins / cTotal) * 100.0;
-                                if (cPct > bestPct) {
-                                    bestPct = cPct;
-                                    topCandidates = [uid];
-                                } else if (cPct === bestPct) {
-                                    topCandidates.push(uid);
-                                }
-                            }
-                        }
-                    });
-
-                    if (topCandidates.length === 1 && bestPct >= 50.0) {
-                        confLeaders[conf] = topCandidates[0];
-                    }
-                });
-
-                // 7. Render Standings
-                container.innerHTML = '';
-                const totalUsersCount = userScores.length;
-                let currentRank = 1;
-
-                userScores.forEach((user, idx) => {
-                    if (idx > 0 && user.winPct !== userScores[idx - 1].winPct) {
-                        currentRank = idx + 1;
-                    }
-
-                    const badge = getAnalystRoastBadge(currentRank, totalUsersCount, user.winPct, user.totalGames);
-                    const repColor = getRepScoreColor(user.winPct);
-
-                    let confBadgeHTML = '';
-                    Object.keys(confLeaders).forEach(conf => {
-                        if (confLeaders[conf] === user.device_uid) {
-                            confBadgeHTML += `<span class="conf-badge">${conf} KING 👑</span>`;
-                        }
-                    });
-
-                    const card = document.createElement('div');
-                    card.className = `leaderboard-card ${currentRank === 1 ? 'rank-1' : ''}`;
-                    card.onclick = () => openUserModal(user.device_uid, user.userName);
-
-                    card.innerHTML = `
-                        <div class="rank-badge">${currentRank === 1 ? '👑 #1' : '#' + currentRank}</div>
-                        <div class="user-details">
-                            <div class="user-name-row">
-                                <span class="user-name">${user.userName}</span>
-                                <span class="rep-tier-badge" style="color: ${badge.color}; border-color: ${badge.borderColor};">${badge.title}</span>
-                                ${confBadgeHTML}
-                            </div>
-                            <span class="user-record">REC: ${user.wins}-${user.losses}</span>
-                        </div>
-                        <div class="rep-score-box">
-                            <div class="rep-label">REP SCORE</div>
-                            <div class="rep-value" style="color: ${repColor};">${user.winPct}%</div>
-                        </div>
-                    `;
-
-                    container.appendChild(card);
-                });
-
-                generateAnalystTicker();
-
-            } catch (err) {
-                console.error("Error generating leaderboard:", err);
-                container.innerHTML = `<div class="empty-slate">ERROR LOADING LEADERBOARD</div>`;
-            }
-        }
-
-        function openUserModal(uid, userName) {
-            activeUserUid = uid;
-            activeModalWeek = 1;
-            document.getElementById('modal-user-name').innerText = userName.toUpperCase();
-            
-            const confContainer = document.getElementById('modal-conf-stats');
-            confContainer.innerHTML = '';
-
-            const userConfs = globalUserConfStats[uid] || {};
-            const keys = Object.keys(userConfs);
-
-            if (keys.length === 0) {
-                confContainer.innerHTML = `<div style="color:#64748b; margin:0 auto;">NO CONFERENCE DATA</div>`;
-            } else {
-                keys.forEach(c => {
-                    const st = userConfs[c];
-                    const tot = st.wins + st.losses;
-                    const pct = tot > 0 ? Math.round((st.wins / tot) * 100) : 0;
-                    confContainer.innerHTML += `
-                        <div class="conf-stat-item">
-                            <span style="color:var(--retro-yellow);">${c}</span>
-                            <span style="color:#fff;">${st.wins}-${st.losses} (${pct}%)</span>
-                        </div>
-                    `;
-                });
-            }
-
-            document.getElementById('user-modal').classList.add('active');
-            renderModalWeek();
-        }
-
-        function closeModal() {
-            document.getElementById('user-modal').classList.remove('active');
-        }
-
-        function changeModalWeek(dir) {
-            activeModalWeek += dir;
-            if (activeModalWeek < 1) activeModalWeek = 1;
-            renderModalWeek();
-        }
-
-        function renderModalWeek() {
-            document.getElementById('modal-week-display').innerText = `WEEK ${String(activeModalWeek).padStart(2, '0')}`;
-            const container = document.getElementById('modal-picks-list');
-            container.innerHTML = '';
-
-            const weekSlates = globalSlates.filter(s => s.week_number === activeModalWeek);
-            if (!weekSlates || weekSlates.length === 0) {
-                container.innerHTML = `<div style="text-align:center; color:#64748b; padding:1rem;">NO SLATE FOR WEEK ${activeModalWeek}</div>`;
-                return;
-            }
-
-            weekSlates.sort((a, b) => a.id - b.id);
-
-            const weekEvents = globalGamesCache[activeModalWeek] || [];
-            const eventMap = new Map();
-            weekEvents.forEach(e => eventMap.set(String(e.id), e));
-
-            const userAllPicks = globalPicks.filter(p => p.device_uid === activeUserUid);
-            const now = new Date();
-            const isSelf = (activeUserUid === deviceUID);
-
-            weekSlates.forEach((slate, idx) => {
-                const gameId = String(slate.espn_game_id);
-                const gameEvent = eventMap.get(gameId);
-
-                if (!gameEvent) {
-                    container.innerHTML += `
-                        <div class="modal-pick-card">
-                            <div class="modal-matchup-row"><span>MATCHUP ${idx+1}</span><span>N/A</span></div>
-                            <div class="modal-pick-result"><span>PICK: UNKNOWN</span><span class="result-badge pending">UNSCHEDULED</span></div>
-                        </div>`;
-                    return;
-                }
-
-                const comp = gameEvent.competitions[0];
-                const home = comp.competitors.find(c => c.homeAway === 'home');
-                const away = comp.competitors.find(c => c.homeAway === 'away');
-
-                const homeName = home.team.abbreviation || home.team.shortDisplayName;
-                const awayName = away.team.abbreviation || away.team.shortDisplayName;
-                const homeScore = home.score || '0';
-                const awayScore = away.score || '0';
-
-                const gameDate = new Date(gameEvent.date);
-                const state = gameEvent.status.type.state;
-
-                const isGameLocked = now >= gameDate || state !== 'pre';
-                const canRevealPick = isSelf || isGameLocked;
-
-                const userPick = findUserPickForGame(userAllPicks, activeModalWeek, gameId, idx + 1, homeName, awayName);
-                const hasPick = userPick && userPick.chosen_team;
-                const chosenTeam = hasPick ? userPick.chosen_team : 'NO PICK';
-
-                let statusClass = '';
-                let resultText = '';
-                let displayPick = '';
-
-                if (!canRevealPick) {
-                    displayPick = hasPick ? '🔒 [HIDDEN]' : 'NO PICK';
-                    resultText = hasPick ? 'PICKED ✓' : 'WAITING';
-                    statusClass = 'pending';
-                } else if (!hasPick && isGameLocked) {
-                    displayPick = 'NO PICK';
-                    statusClass = 'incorrect';
-                    resultText = '✗ WRONG';
-                } else if (state === 'post') {
-                    displayPick = chosenTeam;
-                    const homeInt = parseInt(homeScore);
-                    const awayInt = parseInt(awayScore);
-                    let winningTeam = null;
-
-                    if (homeInt > awayInt) winningTeam = homeName;
-                    else if (awayInt > homeInt) winningTeam = awayName;
-
-                    const chosenUpper = (chosenTeam || '').trim().toUpperCase();
-                    const winUpper = (winningTeam || '').trim().toUpperCase();
-
-                    if (hasPick && chosenUpper === winUpper) {
-                        statusClass = 'correct';
-                        resultText = '✓ CORRECT';
-                    } else {
-                        statusClass = 'incorrect';
-                        resultText = '✗ WRONG';
-                    }
-                } else if (state === 'in') {
-                    displayPick = chosenTeam;
-                    resultText = 'LIVE GAME';
-                    statusClass = 'pending';
-                } else {
-                    displayPick = chosenTeam;
-                    resultText = 'SCHEDULED';
-                    statusClass = 'pending';
-                }
-
-                const cardEl = document.createElement('div');
-                cardEl.className = `modal-pick-card ${statusClass}`;
-                cardEl.innerHTML = `
-                    <div class="modal-matchup-row">
-                        <span>${awayName} ${awayScore} @ ${homeName} ${homeScore}</span>
-                        <span style="color:var(--retro-yellow);">${gameEvent.status.type.shortDetail}</span>
-                    </div>
-                    <div class="modal-pick-result">
-                        <span>PICK: <strong style="color:#fff;">${displayPick}</strong></span>
-                        <span class="result-badge ${statusClass || 'pending'}">${resultText}</span>
-                    </div>
-                `;
-
-                container.appendChild(cardEl);
-            });
-        }
-
-        // ========================================================
-        // 5. BOOTSTRAP INITIALIZATION
-        // ========================================================
-        window.addEventListener('DOMContentLoaded', () => {
-            verifyMandatoryQuestionnaire();
-            loadLeaderboard();
-            fetchCFPPlayoffTeams();
-        });
-    </script>
-</body>
-</html>
