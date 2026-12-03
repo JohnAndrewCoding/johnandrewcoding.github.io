@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Season Wrapped — Retro Replay</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = 'https://pxwplfxbyjxjpaosswgu.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_LAc_l74phmC-3LQNQn_bFQ_KxmpVJD9';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const deviceUID = localStorage.getItem('my_device_uid');
+        if (!deviceUID) {
+            window.location.href = "index.html";
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg-canvas: #090d16;
+            --bg-card: #1e293b;
+            --retro-yellow: #facc15;
+            --retro-blue: #38bdf8;
+            --retro-green: #4ade80;
+            --retro-red: #ef4444;
+            --retro-purple: #c084fc;
+            --pixel-font: 'Press Start 2P', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-canvas);
+            color: #ffffff;
+            font-family: var(--pixel-font);
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.75rem;
+            padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+        }
+
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 520px;
+            margin-bottom: 0.75rem;
+            gap: 0.5rem;
+        }
+
+        .nav-link-btn {
+            background: #000;
+            color: #fff;
+            border: 2px solid #fff;
+            padding: 0.45rem 0.5rem;
+            text-decoration: none;
+            font-size: 0.5rem;
+            text-align: center;
+            flex: 1;
+        }
+
+        /* PLAYER SELECTOR */
+        .player-bar {
+            width: 100%;
+            max-width: 520px;
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .player-select {
+            flex: 1;
+            background: #000;
+            color: var(--retro-yellow);
+            border: 2px solid var(--retro-yellow);
+            font-family: var(--pixel-font);
+            font-size: 0.55rem;
+            padding: 0.55rem;
+        }
+
+        /* MAIN WRAPPED STAGE */
+        .stage-frame {
+            width: 100%;
+            max-width: 520px;
+            background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
+            border: 4px solid var(--retro-purple);
+            box-shadow: 0 0 25px rgba(192, 132, 252, 0.25), 5px 5px 0 #000;
+            padding: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .wrapped-banner {
+            text-align: center;
+            border-bottom: 2px dashed #334155;
+            padding-bottom: 0.6rem;
+        }
+
+        .wrapped-kicker {
+            font-size: 0.45rem;
+            color: var(--retro-purple);
+            margin-bottom: 0.35rem;
+        }
+
+        .wrapped-coach {
+            font-size: 0.9rem;
+            color: var(--retro-yellow);
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        /* LIVE RUNNING SCOREBOARD */
+        .live-hud {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.4rem;
+            background: #000;
+            border: 2px solid #334155;
+            padding: 0.55rem;
+            text-align: center;
+        }
+
+        .hud-label {
+            font-size: 0.4rem;
+            color: #94a3b8;
+            margin-bottom: 0.3rem;
+        }
+
+        .hud-val {
+            font-size: 0.8rem;
+            color: #fff;
+            transition: transform 0.15s ease;
+        }
+
+        .hud-val.pop {
+            transform: scale(1.25);
+        }
+
+        /* PROGRESS TIMELINE BAR */
+        .timeline-track-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .timeline-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.42rem;
+            color: var(--retro-blue);
+        }
+
+        .timeline-bar-bg {
+            width: 100%;
+            height: 12px;
+            background: #000;
+            border: 2px solid #475569;
+            overflow: hidden;
+        }
+
+        .timeline-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--retro-blue), var(--retro-purple), var(--retro-yellow));
+            transition: width 0.2s linear;
+        }
+
+        /* ACTIVE SLIDE / PICK SPOTLIGHT */
+        .spotlight-card {
+            min-height: 185px;
+            background: var(--bg-card);
+            border: 3px solid #475569;
+            padding: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            gap: 0.65rem;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .spotlight-card.hit {
+            border-color: var(--retro-green);
+            background: radial-gradient(circle, rgba(22, 101, 52, 0.55) 0%, #0f172a 100%);
+        }
+
+        .spotlight-card.miss {
+            border-color: var(--retro-red);
+            background: radial-gradient(circle, rgba(153, 27, 27, 0.45) 0%, #0f172a 100%);
+        }
+
+        .spotlight-card.finale {
+            border-color: var(--retro-yellow);
+            background: linear-gradient(135deg, #422006 0%, #090d16 100%);
+        }
+
+        .slide-week {
+            font-size: 0.48rem;
+            color: var(--retro-blue);
+            background: #000;
+            padding: 0.25rem 0.45rem;
+            border: 1px solid var(--retro-blue);
+        }
+
+        .slide-matchup {
+            font-size: 0.68rem;
+            color: #e2e8f0;
+            line-height: 1.5;
+        }
+
+        .slide-pick {
+            font-size: 0.72rem;
+            color: var(--retro-yellow);
+        }
+
+        .slide-verdict {
+            font-size: 0.85rem;
+            font-weight: bold;
+            padding: 0.35rem 0.6rem;
+            background: #000;
+            border: 2px solid currentColor;
+        }
+
+        /* MINI HISTORY TAPE */
+        .history-tape {
+            display: flex;
+            gap: 0.25rem;
+            overflow-x: auto;
+            padding: 0.35rem;
+            background: #000;
+            border: 2px solid #1e293b;
+            min-height: 30px;
+        }
+
+        .tape-pip {
+            min-width: 14px;
+            height: 16px;
+            font-size: 0.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #000;
+            flex-shrink: 0;
+        }
+
+        .tape-pip.W { background: var(--retro-green); color: #000; }
+        .tape-pip.L { background: var(--retro-red); color: #fff; }
+
+        /* TRANSPORT CONTROLS */
+        .controls-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 0.45rem;
+        }
+
+        .ctrl-btn {
+            background: #000;
+            color: #fff;
+            border: 2px solid #fff;
+            font-family: var(--pixel-font);
+            font-size: 0.52rem;
+            padding: 0.65rem 0.4rem;
+            cursor: pointer;
+        }
+
+        .ctrl-btn.primary {
+            background: var(--retro-green);
+            color: #000;
+            border-color: #fff;
+            font-weight: bold;
+        }
+
+        .ctrl-btn:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <a href="Leaderboard.html" class="nav-link-btn">&lt; STANDINGS</a>
+        <a href="ViewPicks.html" class="nav-link-btn">WEEK MATRIX</a>
+        <a href="SamplePickemPage.html" class="nav-link-btn">MAKE PICKS</a>
+    </div>
+
+    <div class="player-bar">
+        <select class="player-select" id="coach-selector" onchange="loadCoachTimeline(this.value)">
+            <option value="">LOADING COACHES...</option>
+        </select>
+    </div>
+
+    <div class="stage-frame">
+        <div class="wrapped-banner">
+            <div class="wrapped-kicker">📼 2026 SEASON WRAPPED REPLAY</div>
+            <div class="wrapped-coach" id="stage-coach-name">LOADING...</div>
+        </div>
+
+        <!-- RUNNING TOTALS -->
+        <div class="live-hud">
+            <div>
+                <div class="hud-label">RECORD</div>
+                <div class="hud-val" id="hud-record">0-0</div>
+            </div>
+            <div>
+                <div class="hud-label">REP SCORE</div>
+                <div class="hud-val" id="hud-pct" style="color:var(--retro-yellow);">0.0%</div>
+            </div>
+            <div>
+                <div class="hud-label">STREAK</div>
+                <div class="hud-val" id="hud-streak" style="color:var(--retro-blue);">-</div>
+            </div>
+        </div>
+
+        <!-- TIMELINE PROGRESS -->
+        <div class="timeline-track-wrap">
+            <div class="timeline-meta">
+                <span id="step-counter">PICK 0 / 0</span>
+                <span id="speed-label">SPEED: 1X</span>
+            </div>
+            <div class="timeline-bar-bg">
+                <div class="timeline-bar-fill" id="timeline-fill"></div>
+            </div>
+        </div>
+
+        <!-- MAIN ANIMATED CARD -->
+        <div class="spotlight-card" id="spotlight-card">
+            <div class="slide-matchup">PRESS PLAY TO REWIND YOUR SEASON</div>
+        </div>
+
+        <!-- SCROLLING W/L TAPE -->
+        <div class="history-tape" id="history-tape"></div>
+
+        <!-- PLAYBACK BUTTONS -->
+        <div class="controls-row">
+            <button class="ctrl-btn primary" id="play-pause-btn" onclick="togglePlayback()">▶ PLAY</button>
+            <button class="ctrl-btn" onclick="cycleSpeed()">1X SPD</button>
+            <button class="ctrl-btn" onclick="restartReplay()">↺ RESET</button>
+        </div>
+    </div>
+
+    <script>
+        let allProfiles = [];
+        let allSlates = [];
+        let allPicks = [];
+        let espnCache = {};
+
+        let timelineEvents = [];
+        let currentIndex = 0;
+        let isPlaying = false;
+        let timerId = null;
+        let speedMultiplier = 1; // 1x = 1100ms, 2x = 550ms, 4x = 250ms
+
+        // Running stats during playback
+        let runWins = 0;
+        let runLosses = 0;
+        let currentStreak = 0;
+        let bestStreak = 0;
+        let weeklyBreakdown = {};
+
+        // Simple 8-bit Web Audio synthesizer for hit/miss chimes
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, type, duration) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        async function fetchAllPicks() {
+            let all = [];
+            let from = 0;
+            const pageSize = 1000;
+            let hasMore = true;
+
+            while (hasMore) {
+                const { data, error } = await supabaseClient
+                    .from('picks')
+                    .select('id, device_uid, week_number, card_id, chosen_team, espn_game_id')
+                    .order('id', { ascending: true })
+                    .range(from, from + pageSize - 1);
+
+                if (error) throw error;
+                if (data && data.length > 0) {
+                    all = all.concat(data);
+                    from += pageSize;
+                    if (data.length < pageSize) hasMore = false;
+                } else {
+                    hasMore = false;
+                }
+            }
+            return all;
+        }
+
+        function findUserPickForGame(userPicks, weekNum, espnGameId, cardIndex, homeName, awayName) {
+            const cardIdStr = `card-${cardIndex}`;
+            const targetId = String(espnGameId);
+
+            const byGameId = userPicks.filter(p =>
+                p.week_number === weekNum &&
+                (String(p.espn_game_id) === targetId || String(p.card_id) === targetId)
+            );
+            if (byGameId.length > 0) return byGameId[byGameId.length - 1];
+
+            const byCard = userPicks.filter(p => {
+                if (p.week_number !== weekNum) return false;
+                const cId = String(p.card_id || '');
+                return (cId === cardIdStr || cId === String(cardIndex)) &&
+                       (p.chosen_team === homeName || p.chosen_team === awayName);
+            });
+            return byCard.length > 0 ? byCard[byCard.length - 1] : null;
+        }
+
+        async function bootstrapWrapped() {
+            const [profRes, slateRes, picksData] = await Promise.all([
+                supabaseClient.from('profiles').select('device_uid, coach_name, player_name'),
+                supabaseClient.from('weekly_slates').select('id, week_number, espn_game_id').order('id', { ascending: true }),
+                fetchAllPicks()
+            ]);
+
+            allProfiles = profRes.data || [];
+            allSlates = slateRes.data || [];
+            allPicks = picksData || [];
+
+            // Pre-fetch ESPN results for all slate weeks
+            const weeks = [...new Set(allSlates.map(s => s.week_number))].sort((a, b) => a - b);
+            for (const w of weeks) {
+                const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=80&week=${w}`);
+                const data = await res.json();
+                espnCache[w] = data.events || [];
+            }
+
+            // Populate coach dropdown
+            const selector = document.getElementById('coach-selector');
+            selector.innerHTML = allProfiles.map(p => {
+                const name = (p.coach_name || p.player_name || p.device_uid.slice(0, 5)).toUpperCase();
+                const selected = p.device_uid === deviceUID ? 'selected' : '';
+                return `<option value="${p.device_uid}" ${selected}>COACH: ${name}</option>`;
+            }).join('');
+
+            const initialUid = selector.value || (allProfiles[0] && allProfiles[0].device_uid);
+            if (initialUid) {
+                loadCoachTimeline(initialUid);
+            }
+        }
+
+        function loadCoachTimeline(uid) {
+            pausePlayback();
+            const prof = allProfiles.find(p => p.device_uid === uid);
+            const coachName = prof ? (prof.coach_name || prof.player_name || 'ANALYST').toUpperCase() : 'ANALYST';
+            document.getElementById('stage-coach-name').innerText = coachName;
+
+            const userPicks = allPicks.filter(p => p.device_uid === uid);
+            const weeks = [...new Set(allSlates.map(s => s.week_number))].sort((a, b) => a - b);
+
+            timelineEvents = [];
+
+            weeks.forEach(wNum => {
+                const weekSlates = allSlates.filter(s => s.week_number === wNum).sort((a, b) => a.id - b.id);
+                const events = espnCache[wNum] || [];
+
+                weekSlates.forEach((slate, idx) => {
+                    const gameId = String(slate.espn_game_id);
+                    const event = events.find(e => String(e.id) === gameId);
+                    if (!event || event.status.type.state !== 'post') return; // Only replay completed games
+
+                    const comp = event.competitions[0];
+                    const home = comp.competitors.find(c => c.homeAway === 'home');
+                    const away = comp.competitors.find(c => c.homeAway === 'away');
+
+                    const homeName = home.team.abbreviation || home.team.shortDisplayName;
+                    const awayName = away.team.abbreviation || away.team.shortDisplayName;
+                    const homeScore = parseInt(home.score || '0', 10);
+                    const awayScore = parseInt(away.score || '0', 10);
+
+                    const winnerObj = homeScore > awayScore ? home : (awayScore > homeScore ? away : null);
+                    if (!winnerObj) return;
+
+                    const winnerAliases = new Set([
+                        (winnerObj.team.abbreviation || '').toUpperCase(),
+                        (winnerObj.team.shortDisplayName || '').toUpperCase(),
+                        (winnerObj.team.name || '').toUpperCase(),
+                        (winnerObj.team.displayName || '').toUpperCase()
+                    ]);
+
+                    const pick = findUserPickForGame(userPicks, wNum, gameId, idx + 1, homeName, awayName);
+                    const chosen = pick && pick.chosen_team ? pick.chosen_team : 'NO PICK';
+                    const isCorrect = pick && pick.chosen_team && winnerAliases.has(chosen.trim().toUpperCase());
+
+                    timelineEvents.push({
+                        week: wNum,
+                        matchup: `${awayName} (${awayScore}) @ ${homeName} (${homeScore})`,
+                        chosen,
+                        isCorrect
+                    });
+                });
+            });
+
+            restartReplay();
+        }
+
+        function restartReplay() {
+            pausePlayback();
+            currentIndex = 0;
+            runWins = 0;
+            runLosses = 0;
+            currentStreak = 0;
+            bestStreak = 0;
+            weeklyBreakdown = {};
+
+            document.getElementById('hud-record').innerText = '0-0';
+            document.getElementById('hud-pct').innerText = '0.0%';
+            document.getElementById('hud-streak').innerText = '-';
+            document.getElementById('step-counter').innerText = `PICK 0 / ${timelineEvents.length}`;
+            document.getElementById('timeline-fill').style.width = '0%';
+            document.getElementById('history-tape').innerHTML = '';
+
+            const card = document.getElementById('spotlight-card');
+            card.className = 'spotlight-card';
+            card.innerHTML = timelineEvents.length > 0
+                ? `<div class="slide-matchup">${timelineEvents.length} COMPLETED PICKS READY.<br><br>PRESS PLAY TO START!</div>`
+                : `<div class="slide-matchup">NO COMPLETED GAMES TO REPLAY YET.</div>`;
+        }
+
+        function togglePlayback() {
+            if (timelineEvents.length === 0) return;
+            if (currentIndex >= timelineEvents.length) {
+                restartReplay();
+            }
+            if (isPlaying) {
+                pausePlayback();
+            } else {
+                startPlayback();
+            }
+        }
+
+        function startPlayback() {
+            isPlaying = true;
+            document.getElementById('play-pause-btn').innerText = '⏸ PAUSE';
+            stepTimeline(); // Run first frame immediately
+            const intervalMs = Math.round(1100 / speedMultiplier);
+            timerId = setInterval(stepTimeline, intervalMs);
+        }
+
+        function pausePlayback() {
+            isPlaying = false;
+            clearInterval(timerId);
+            document.getElementById('play-pause-btn').innerText = '▶ PLAY';
+        }
+
+        function cycleSpeed() {
+            speedMultiplier = speedMultiplier === 1 ? 2 : (speedMultiplier === 2 ? 4 : 1);
+            document.getElementById('speed-label').innerText = `SPEED: ${speedMultiplier}X`;
+            document.querySelectorAll('.ctrl-btn')[1].innerText = `${speedMultiplier}X SPD`;
+            if (isPlaying) {
+                clearInterval(timerId);
+                timerId = setInterval(stepTimeline, Math.round(1100 / speedMultiplier));
+            }
+        }
+
+        function stepTimeline() {
+            if (currentIndex >= timelineEvents.length) {
+                showFinaleCard();
+                pausePlayback();
+                return;
+            }
+
+            const item = timelineEvents[currentIndex];
+            currentIndex++;
+
+            if (!weeklyBreakdown[item.week]) {
+                weeklyBreakdown[item.week] = { w: 0, l: 0 };
+            }
+
+            if (item.isCorrect) {
+                runWins++;
+                weeklyBreakdown[item.week].w++;
+                currentStreak = currentStreak > 0 ? currentStreak + 1 : 1;
+                if (currentStreak > bestStreak) bestStreak = currentStreak;
+                playTone(587.33, 'square', 0.14); // D5 upbeat chime
+            } else {
+                runLosses++;
+                weeklyBreakdown[item.week].l++;
+                currentStreak = currentStreak < 0 ? currentStreak - 1 : -1;
+                playTone(146.83, 'sawtooth', 0.22); // Low buzz
+            }
+
+            const total = runWins + runLosses;
+            const pct = ((runWins / total) * 100).toFixed(1);
+
+            // Update HUD
+            const recEl = document.getElementById('hud-record');
+            recEl.innerText = `${runWins}-${runLosses}`;
+            recEl.classList.add('pop');
+            setTimeout(() => recEl.classList.remove('pop'), 150);
+
+            document.getElementById('hud-pct').innerText = `${pct}%`;
+            document.getElementById('hud-streak').innerText =
+                currentStreak > 0 ? `🔥${currentStreak}W` : `💀${Math.abs(currentStreak)}L`;
+
+            // Update Timeline Progress
+            document.getElementById('step-counter').innerText = `PICK ${currentIndex} / ${timelineEvents.length}`;
+            document.getElementById('timeline-fill').style.width = `${(currentIndex / timelineEvents.length) * 100}%`;
+
+            // Update Spotlight Card
+            const card = document.getElementById('spotlight-card');
+            card.className = `spotlight-card ${item.isCorrect ? 'hit' : 'miss'}`;
+            card.innerHTML = `
+                <div class="slide-week">WEEK ${String(item.week).padStart(2, '0')}</div>
+                <div class="slide-matchup">${item.matchup}</div>
+                <div class="slide-pick">PICKED: ${item.chosen}</div>
+                <div class="slide-verdict" style="color:${item.isCorrect ? 'var(--retro-green)' : 'var(--retro-red)'};">
+                    ${item.isCorrect ? '✓ CASHED (+1 W)' : '✗ BUSTED (+1 L)'}
+                </div>
+            `;
+
+            // Append pip to history tape
+            const tape = document.getElementById('history-tape');
+            const pip = document.createElement('div');
+            pip.className = `tape-pip ${item.isCorrect ? 'W' : 'L'}`;
+            pip.innerText = item.isCorrect ? 'W' : 'L';
+            tape.appendChild(pip);
+            tape.scrollLeft = tape.scrollWidth;
+        }
+
+        function showFinaleCard() {
+            playTone(783.99, 'square', 0.35);
+            const total = runWins + runLosses;
+            const pct = total > 0 ? ((runWins / total) * 100).toFixed(1) : '0.0';
+
+            // Find best week
+            let bestWeekLabel = 'N/A';
+            let bestWeekWins = -1;
+            Object.entries(weeklyBreakdown).forEach(([wk, rec]) => {
+                if (rec.w > bestWeekWins) {
+                    bestWeekWins = rec.w;
+                    bestWeekLabel = `WEEK ${wk} (${rec.w}-${rec.l})`;
+                }
+            });
+
+            const card = document.getElementById('spotlight-card');
+            card.className = 'spotlight-card finale';
+            card.innerHTML = `
+                <div class="slide-week" style="color:var(--retro-yellow); border-color:var(--retro-yellow);">🏆 SEASON COMPLETE</div>
+                <div class="slide-pick" style="font-size:0.95rem;">FINAL: ${runWins}-${runLosses} (${pct}%)</div>
+                <div class="slide-matchup" style="font-size:0.52rem;">
+                    BEST STREAK: 🔥 ${bestStreak}W<br><br>
+                    TOP SLATE: ⭐ ${bestWeekLabel}
+                </div>
+            `;
+        }
+
+        window.addEventListener('DOMContentLoaded', bootstrapWrapped);
+    </script>
+</body>
+</html>
