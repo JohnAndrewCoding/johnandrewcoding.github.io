@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Favorite Teams — Sports Schedule Calendar</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for clean sports & UI icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #090d16;
+            color: #f1f5f9;
+        }
+        /* Custom subtle scrollbars for calendar day cells on desktop */
+        .day-events::-webkit-scrollbar {
+            width: 4px;
+        }
+        .day-events::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .day-events::-webkit-scrollbar-thumb {
+            background-color: #334155;
+            border-radius: 9999px;
+        }
+        /* Smooth modal transitions */
+        .modal-backdrop {
+            transition: opacity 0.2s ease-out;
+        }
+        .modal-panel {
+            transition: transform 0.2s ease-out, opacity 0.2s ease-out;
+        }
+        /* Subtle diagonal hatch pattern for past calendar days */
+        .past-day-cell {
+            background-image: repeating-linear-gradient(
+                -45deg,
+                rgba(15, 23, 42, 0.85),
+                rgba(15, 23, 42, 0.85) 8px,
+                rgba(30, 41, 59, 0.35) 8px,
+                rgba(30, 41, 59, 0.35) 16px
+            );
+        }
+        /* Hide scrollbars cleanly for horizontal mobile strips */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-400 selection:text-slate-950">
+
+    <!-- Main Container (Designed to look great standalone OR embedded in an iframe) -->
+    <div id="app" class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Header & Action Bar -->
+        <header class="bg-slate-900/90 rounded-2xl shadow-lg border border-slate-800 p-5 sm:p-6 mb-6">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700/80 text-slate-300 text-xs font-semibold tracking-wide uppercase mb-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        2026–2027 Season Hub &bull; All Times EST
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                        My Teams Game Calendar
+                    </h1>
+                    <p class="text-sm text-slate-400 mt-1">
+                        Tracking Lakers, Buccaneers, Rays, and Texas Longhorns (Football, Basketball &amp; Baseball) with TV Broadcasts
+                    </p>
+                </div>
+
+                <!-- Primary Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="openAddGameModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-bold shadow-sm transition active:scale-[0.99] cursor-pointer">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                        <span>Add Game</span>
+                    </button>
+                    <button onclick="exportAllICS()" class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-semibold shadow-sm transition active:scale-[0.99] cursor-pointer" title="Download visible games as an .ics file for Apple, Google, or Outlook Calendar">
+                        <i class="fa-regular fa-calendar-plus text-slate-400"></i>
+                        <span>Export .ICS</span>
+                    </button>
+                    <button onclick="openEmbedModal()" class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-semibold shadow-sm transition active:scale-[0.99] cursor-pointer" title="Get iframe snippet to embed on your site">
+                        <i class="fa-solid fa-code text-slate-400"></i>
+                        <span class="hidden sm:inline">Embed Code</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Team Filter Pills & Legend -->
+            <div class="mt-6 pt-5 border-t border-slate-800">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Filter by Team</span>
+                    <div class="flex items-center gap-3 text-xs font-medium">
+                        <button onclick="selectAllTeams()" class="text-slate-300 hover:text-white underline-offset-2 hover:underline cursor-pointer">Select All</button>
+                        <span class="text-slate-700">|</span>
+                        <button onclick="clearAllTeams()" class="text-slate-400 hover:text-white underline-offset-2 hover:underline cursor-pointer">Clear</button>
+                    </div>
+                </div>
+                
+                <!-- Interactive Team Filter Pills -->
+                <div id="team-filters" class="flex flex-wrap gap-2">
+                    <!-- Populated via JavaScript -->
+                </div>
+
+                <!-- Offseason Status Banner for Rays & Longhorns Baseball -->
+                <div id="offseason-banner" class="mt-4 rounded-xl bg-slate-950/70 border border-slate-800 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start sm:items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                            <i class="fa-solid fa-baseball text-sm"></i>
+                        </div>
+                        <div class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            <span class="font-semibold text-white">2027 Baseball Schedules Loaded:</span>
+                            <span class="font-semibold text-[#8FBCE6]">Tampa Bay Rays</span> (Spring Training opens Feb 19 vs Twins; Opening Day Mar 25 vs Orioles) &amp; 
+                            <span class="font-semibold text-[#F59E0B]">Texas Longhorns Baseball</span> (Opens Feb 19 vs Clemson at Globe Life Field).
+                        </div>
+                    </div>
+                    <button onclick="setMonthIndex(2)" class="shrink-0 self-start sm:self-center text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition cursor-pointer">
+                        Jump to Feb '27 &rarr;
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Team Records, Rankings & Standings Strip -->
+        <section aria-label="Team Records and Standings" class="mb-5">
+            <div class="flex items-center justify-between mb-2.5 px-1">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-ranking-star text-amber-400 text-xs"></i>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Current Records &amp; Standings</h2>
+                </div>
+                <span class="text-[11px] text-slate-400">Tap a card to isolate team</span>
+            </div>
+            <div id="standings-strip" class="flex md:grid md:grid-cols-3 lg:grid-cols-6 gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                <!-- Populated via JavaScript -->
+            </div>
+        </section>
+
+        <!-- Calendar Navigation & View Switcher Controls -->
+        <div class="bg-slate-900/90 rounded-2xl shadow-lg border border-slate-800 p-4 sm:px-6 mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+            <!-- Month Switcher -->
+            <div class="flex items-center justify-between sm:justify-start gap-2">
+                <button id="prev-month-btn" onclick="changeMonth(-1)" class="w-9 h-9 rounded-xl border border-slate-700 bg-slate-800/70 flex items-center justify-center text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer" aria-label="Previous Month">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                </button>
+                
+                <div class="flex items-center gap-2">
+                    <h2 id="current-month-label" class="text-base sm:text-xl font-bold text-white min-w-[150px] sm:min-w-[165px] text-center">
+                        December 2026
+                    </h2>
+                </div>
+
+                <button id="next-month-btn" onclick="changeMonth(1)" class="w-9 h-9 rounded-xl border border-slate-700 bg-slate-800/70 flex items-center justify-center text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer" aria-label="Next Month">
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+
+                <button onclick="goToToday()" class="ml-1 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition cursor-pointer whitespace-nowrap">
+                    Today (Dec 4)
+                </button>
+            </div>
+
+            <!-- Quick Month Pills + Hide Past Toggle + View Toggle -->
+            <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 sm:gap-3">
+                <!-- Quick Month Jumpers -->
+                <div id="quick-months" class="hidden xl:flex items-center bg-slate-950/80 border border-slate-800 p-1 rounded-xl text-xs font-semibold">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Hide Past Games Toggle -->
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-white cursor-pointer select-none transition">
+                    <input id="hide-past-checkbox" type="checkbox" onchange="toggleHidePast(this.checked)" class="w-3.5 h-3.5 rounded accent-amber-400 cursor-pointer">
+                    <span>Hide Past Games</span>
+                </label>
+
+                <!-- Grid vs List View Toggle -->
+                <div class="inline-flex items-center bg-slate-950/80 border border-slate-800 p-1 rounded-xl" role="group" aria-label="Calendar View Mode">
+                    <button id="view-grid-btn" onclick="setView('grid')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-calendar-days"></i>
+                        <span>Month</span>
+                    </button>
+                    <button id="view-list-btn" onclick="setView('list')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">
+                        <i class="fa-solid fa-list-ul"></i>
+                        <span>Agenda</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Calendar Display Container -->
+        <main>
+            <!-- Monthly Grid View (Horizontally scrollable on narrow mobile viewports) -->
+            <div id="grid-view-container" class="bg-slate-900 rounded-2xl shadow-lg border border-slate-800 overflow-x-auto">
+                <div class="min-w-[740px]">
+                    <!-- Day of Week Headers -->
+                    <div class="grid grid-cols-7 border-b border-slate-800 bg-slate-950/80">
+                        <div class="py-2.5 text-center text-xs font-bold uppercase tracking-wider text-slate-400">Sun</div>
+                        <div class="py-2.5 text-center text-xs font-bold uppercase tracking-wider text-slate-400">Mon</div>
+                        <div class="py-2.5 text-center text-xs font-bold uppercase tracking-wider text-slate-400">Tue</div>
+                        <div class="py-2.5 text-center text-xs font-bold uppercase tracking-wider text-slate-400">Wed</div>
+                        <div class="py-2.5 text-center text-xs font-bold uppercase tracking-wider text-slate-400">Thu</div>
+                        <div class="py-2.5 text-center text-xs font-bold uppercase tracking-wider text-slate-400">Fri</div>
+                        <div class="py-2.5 text-center text-xs font-bold uppercase tracking-wider text-slate-400">Sat</div>
+                    </div>
+                    <!-- Calendar Days Grid -->
+                    <div id="calendar-grid" class="grid grid-cols-7 divide-x divide-y divide-slate-800/80">
+                        <!-- Populated via JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agenda / List View -->
+            <div id="list-view-container" class="hidden space-y-3">
+                <!-- Populated via JavaScript -->
+            </div>
+
+            <!-- Team Legend Footer -->
+            <footer class="mt-6 bg-slate-900/90 rounded-2xl shadow-lg border border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-2" id="team-legend">
+                    <!-- Populated via JavaScript -->
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 text-xs text-slate-400 shrink-0">
+                    <span class="inline-flex items-center gap-1 text-emerald-400 font-bold"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>W = Win</span>
+                    <span>&bull;</span>
+                    <span class="inline-flex items-center gap-1 text-rose-400 font-bold"><span class="w-2 h-2 rounded-full bg-rose-400"></span>L = Loss</span>
+                    <span>&bull;</span>
+                    <span><strong class="text-slate-200">vs</strong> Home / <strong class="text-slate-200">@</strong> Away</span>
+                    <span>&bull;</span>
+                    <span id="game-count-badge" class="font-medium text-slate-200">0 games shown</span>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: Game Details & Scoreboard Modal                              -->
+    <!-- ===================================================================== -->
+    <div id="game-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs modal-backdrop" onclick="closeModalOnBackdrop(event, 'game-modal')">
+        <div class="bg-slate-900 rounded-2xl shadow-2xl border border-slate-700/80 max-w-md w-full overflow-hidden modal-panel max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <!-- Colored Team Top Banner -->
+            <div id="modal-banner" class="p-5 sm:p-6 text-white relative">
+                <button onclick="closeModal('game-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 text-white flex items-center justify-center transition cursor-pointer" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-95 mb-1.5">
+                    <span id="modal-league">NBA</span>
+                    <span>&bull;</span>
+                    <span id="modal-status-badge" class="px-2 py-0.5 rounded-full bg-black/25">HOME GAME</span>
+                </div>
+                <h3 id="modal-team-name" class="text-xl font-extrabold tracking-tight">Los Angeles Lakers</h3>
+                <p id="modal-matchup" class="text-base font-medium opacity-95 mt-0.5">vs Utah Jazz</p>
+            </div>
+
+            <!-- Game Metadata & Scoreboard Body -->
+            <div class="p-5 sm:p-6 space-y-4">
+                <!-- Final Scoreboard Box (Shown when game has a score) -->
+                <div id="modal-scoreboard-box" class="hidden rounded-xl border p-4">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span id="modal-outcome-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider">
+                            WIN • FINAL
+                        </span>
+                        <button type="button" onclick="toggleScoreEditor(true)" class="text-xs font-semibold text-slate-300 hover:text-white underline underline-offset-2 cursor-pointer">
+                            Edit Score
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 items-center text-center gap-2">
+                        <div>
+                            <div id="sb-team-label" class="text-xs font-bold uppercase tracking-wider text-slate-400 truncate">Lakers</div>
+                            <div id="sb-team-score" class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">129</div>
+                        </div>
+                        <div class="text-xs font-extrabold uppercase tracking-widest text-slate-500">FINAL</div>
+                        <div>
+                            <div id="sb-opp-label" class="text-xs font-bold uppercase tracking-wider text-slate-400 truncate">Pelicans</div>
+                            <div id="sb-opp-score" class="text-2xl sm:text-3xl font-extrabold text-slate-300 mt-0.5">123</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Log / Edit Score Form (Collapsible) -->
+                <div id="modal-score-editor" class="hidden rounded-xl bg-slate-950/90 border border-slate-800 p-3.5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Log / Update Final Score</span>
+                        <button type="button" onclick="toggleScoreEditor(false)" class="text-xs text-slate-400 hover:text-white cursor-pointer">Cancel</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label id="edit-team-score-label" for="edit-team-score" class="block text-[11px] font-semibold text-slate-400 mb-1 truncate">Team Score</label>
+                            <input id="edit-team-score" type="number" min="0" max="999" placeholder="e.g., 112" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        </div>
+                        <div>
+                            <label id="edit-opp-score-label" for="edit-opp-score" class="block text-[11px] font-semibold text-slate-400 mb-1 truncate">Opponent Score</label>
+                            <input id="edit-opp-score" type="number" min="0" max="999" placeholder="e.g., 104" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <button type="button" onclick="clearGameScore()" class="text-xs font-semibold text-rose-400 hover:text-rose-300 cursor-pointer">
+                            Clear Score
+                        </button>
+                        <button type="button" onclick="saveGameScore()" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition cursor-pointer">
+                            Save Final Score
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Trigger Button if No Score Logged Yet -->
+                <div id="modal-log-score-prompt">
+                    <button type="button" onclick="toggleScoreEditor(true)" class="w-full py-2 px-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-scoreboard text-amber-400"></i>
+                        <span>Log Final Score</span>
+                    </button>
+                </div>
+
+                <div class="flex items-start gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center shrink-0">
+                        <i class="fa-regular fa-calendar"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Date &amp; Tipoff / Kickoff</div>
+                        <div id="modal-datetime" class="text-sm font-semibold text-white mt-0.5">Thursday, Dec 10, 2026 at 10:00 PM EST</div>
+                    </div>
+                </div>
+
+                <div class="flex items-start gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-tv"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">TV / Broadcast Channel</div>
+                        <div id="modal-tv" class="inline-flex items-center gap-1.5 text-sm font-bold text-sky-300 bg-sky-950/70 border border-sky-800/70 px-2.5 py-0.5 rounded-lg mt-1">
+                            Spectrum SN / League Pass
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-start gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-location-dot"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Venue / Location</div>
+                        <div id="modal-venue" class="text-sm font-semibold text-white mt-0.5">Crypto.com Arena</div>
+                    </div>
+                </div>
+
+                <div id="modal-notes-row" class="hidden flex items-start gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Event Note</div>
+                        <div id="modal-notes" class="text-sm font-medium text-amber-200 mt-0.5">SEC Championship</div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer Actions -->
+                <div class="pt-4 border-t border-slate-800 flex items-center justify-between gap-2">
+                    <button id="modal-delete-btn" onclick="deleteCurrentCustomGame()" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-950/60 transition cursor-pointer">
+                        <i class="fa-regular fa-trash-can mr-1"></i> Remove Custom Game
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button id="modal-ics-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+                            <i class="fa-regular fa-calendar-plus"></i>
+                            <span>Add to Calendar (.ics)</span>
+                        </button>
+                        <button onclick="closeModal('game-modal')" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition cursor-pointer">
+                            Done
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: Add New / Spring Training Game Modal                         -->
+    <!-- ===================================================================== -->
+    <div id="add-game-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs modal-backdrop" onclick="closeModalOnBackdrop(event, 'add-game-modal')">
+        <div class="bg-slate-900 rounded-2xl shadow-2xl border border-slate-700/80 max-w-md w-full overflow-hidden modal-panel" onclick="event.stopPropagation()">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold text-white">Add Game to Schedule</h3>
+                    <p class="text-xs text-slate-400">Add 2027 Rays Spring Training, Longhorns Baseball, or custom games</p>
+                </div>
+                <button onclick="closeModal('add-game-modal')" class="w-8 h-8 rounded-full hover:bg-slate-800 text-slate-400 flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <form id="add-game-form" onsubmit="handleAddGame(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="input-team" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Select Team</label>
+                    <select id="input-team" required class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <!-- Populated via JS -->
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label for="input-homeaway" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Home / Away</label>
+                        <select id="input-homeaway" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+                            <option value="vs">Home (vs)</option>
+                            <option value="@">Away (@)</option>
+                        </select>
+                    </div>
+                    <div class="col-span-2">
+                        <label for="input-opponent" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Opponent</label>
+                        <input id="input-opponent" type="text" required placeholder="e.g., Boston Red Sox" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="input-date" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Date</label>
+                        <input id="input-date" type="date" required value="2027-02-22" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                    <div>
+                        <label for="input-time" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Time (EST)</label>
+                        <input id="input-time" type="text" required value="1:05 PM" placeholder="e.g., 7:00 PM or TBD" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="input-tv" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">TV / Broadcast Channel</label>
+                        <input id="input-tv" type="text" placeholder="e.g., ESPN, ABC, Bally Sports" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                    <div>
+                        <label for="input-venue" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Venue / Stadium</label>
+                        <input id="input-venue" type="text" required placeholder="e.g., Charlotte Sports Park" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                </div>
+
+                <!-- Optional Final Score (if adding a completed game) -->
+                <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Optional: Final Score (If Already Played)</div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <input id="input-team-score" type="number" min="0" max="999" placeholder="Your Team Score" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        </div>
+                        <div>
+                            <input id="input-opp-score" type="number" min="0" max="999" placeholder="Opponent Score" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeModal('add-game-modal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-800 transition cursor-pointer">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold shadow-sm transition cursor-pointer">
+                        Save to Calendar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: Website Embed & Download Helper Modal                        -->
+    <!-- ===================================================================== -->
+    <div id="embed-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs modal-backdrop" onclick="closeModalOnBackdrop(event, 'embed-modal')">
+        <div class="bg-slate-900 rounded-2xl shadow-2xl border border-slate-700/80 max-w-lg w-full overflow-hidden modal-panel" onclick="event.stopPropagation()">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold text-white">Embed on Your Website</h3>
+                    <p class="text-xs text-slate-400">Drop this calendar onto WordPress, Squarespace, Wix, or custom HTML</p>
+                </div>
+                <button onclick="closeModal('embed-modal')" class="w-8 h-8 rounded-full hover:bg-slate-800 text-slate-400 flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">1. Responsive iFrame Snippet</label>
+                    <p class="text-xs text-slate-400 mb-2">Upload this HTML file to your site (e.g., <code class="bg-slate-800 text-slate-200 px-1.5 py-0.5 rounded">/sports-calendar.html</code>) and paste this snippet wherever you want it displayed:</p>
+                    <div class="relative">
+                        <textarea id="embed-snippet" readonly rows="4" class="w-full rounded-xl bg-slate-950 border border-slate-800 text-slate-200 font-mono text-xs p-3.5 focus:outline-none">&lt;iframe src="/sports-calendar.html" width="100%" height="900" style="border:none; border-radius:16px; max-width:1280px;" title="My Sports Teams Schedule"&gt;&lt;/iframe&gt;</textarea>
+                        <button onclick="copyEmbedSnippet()" class="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+                            <i class="fa-regular fa-copy"></i>
+                            <span id="copy-embed-label">Copy iFrame Code</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-800">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">2. Download Standalone HTML File</label>
+                    <p class="text-xs text-slate-400 mb-2.5">Save a copy of this entire self-contained calendar (including any custom games you added) to host directly on your site.</p>
+                    <button onclick="downloadStandaloneHTML()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition cursor-pointer">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Download sports-calendar.html</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-800 border border-slate-700 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5">
+            <i class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toast-message">Action completed</span>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- Application State, Schedules & Rendering Logic                        -->
+    <!-- ===================================================================== -->
+    <script>
+        // Current Reference Date: Friday, December 4, 2026
+        const TODAY_STR = "2026-12-04";
+
+        // Team Definitions, Brand Colors & Current Records / Standings (as of Dec 4, 2026)
+        const TEAMS = {
+            lakers: {
+                id: "lakers",
+                name: "Los Angeles Lakers",
+                shortName: "Lakers",
+                league: "NBA",
+                sportIcon: "fa-basketball",
+                primaryColor: "#552583",
+                accentColor: "#FDB927",
+                borderAccent: "#FDB927",
+                record: "17–5",
+                standing: "3rd West • 1st Pacific",
+                streakOrStatus: "Streak: W1"
+            },
+            bucs: {
+                id: "bucs",
+                name: "Tampa Bay Buccaneers",
+                shortName: "Buccaneers",
+                league: "NFL",
+                sportIcon: "fa-football",
+                primaryColor: "#D50A0A",
+                accentColor: "#FF7900",
+                borderAccent: "#FF7900",
+                record: "3–8",
+                standing: "4th in NFC South",
+                streakOrStatus: "Streak: L2"
+            },
+            ut_football: {
+                id: "ut_football",
+                name: "Texas Longhorns Football",
+                shortName: "Texas Football",
+                league: "NCAA Football",
+                sportIcon: "fa-football",
+                primaryColor: "#BF5700",
+                accentColor: "#FFFFFF",
+                borderAccent: "#FDBA74",
+                record: "10–2 (7–2 SEC)",
+                standing: "#5 AP / #3 CFP",
+                streakOrStatus: "Streak: W6 • SEC Champ Dec 5"
+            },
+            ut_mbb: {
+                id: "ut_mbb",
+                name: "Texas Longhorns Men's Basketball",
+                shortName: "Texas MBB",
+                league: "NCAA Basketball",
+                sportIcon: "fa-basketball",
+                primaryColor: "#BF5700",
+                accentColor: "#FDE68A",
+                borderAccent: "#F59E0B",
+                record: "9–0 (0–0 SEC)",
+                standing: "#5 AP Poll",
+                streakOrStatus: "Streak: W9"
+            },
+            rays: {
+                id: "rays",
+                name: "Tampa Bay Rays",
+                shortName: "Rays",
+                league: "MLB",
+                sportIcon: "fa-baseball",
+                primaryColor: "#092C5C",
+                accentColor: "#8FBCE6",
+                borderAccent: "#8FBCE6",
+                record: "Offseason",
+                standing: "Spring Training Feb 19",
+                streakOrStatus: "Opening Day Mar 25 vs BAL",
+                offseasonNote: "2027 Spring Training opens Feb 19 vs Twins; Regular Season opens Mar 25 vs Orioles"
+            },
+            ut_baseball: {
+                id: "ut_baseball",
+                name: "Texas Longhorns Baseball",
+                shortName: "Texas Baseball",
+                league: "NCAA Baseball",
+                sportIcon: "fa-baseball",
+                primaryColor: "#BF5700",
+                accentColor: "#FCD34D",
+                borderAccent: "#FCD34D",
+                record: "Offseason",
+                standing: "Opens Feb 19 vs Clemson",
+                streakOrStatus: "Globe Life Field Showdown",
+                offseasonNote: "2027 Season opens Feb 19 vs Clemson at Globe Life Field"
+            }
+        };
+
+        // Verified 2026–2027 Schedules, Completed Results & TV Broadcast Channels (All Times EST)
+        const INITIAL_GAMES = [
+            // =========================================================================
+            // COMPLETED DECEMBER 2026 RESULTS
+            // =========================================================================
+            {
+                id: "utb-prev-1",
+                teamId: "ut_mbb",
+                date: "2026-12-01",
+                time: "9:00 PM",
+                homeAway: "@",
+                opponent: "Louisville Cardinals",
+                venue: "KFC Yum! Center, Louisville, KY",
+                tv: "ESPN",
+                teamScore: 77,
+                oppScore: 64
+            },
+            {
+                id: "lal-prev-1",
+                teamId: "lakers",
+                date: "2026-12-02",
+                time: "8:00 PM",
+                homeAway: "@",
+                opponent: "New Orleans Pelicans",
+                venue: "Smoothie King Center, New Orleans, LA",
+                tv: "Spectrum SN / League Pass",
+                teamScore: 129,
+                oppScore: 123
+            },
+
+            // =========================================================================
+            // 1. TEXAS LONGHORNS FOOTBALL (2026)
+            // =========================================================================
+            {
+                id: "utf-1",
+                teamId: "ut_football",
+                date: "2026-12-05",
+                time: "4:00 PM",
+                homeAway: "vs",
+                opponent: "#1 Georgia Bulldogs",
+                venue: "Mercedes-Benz Stadium, Atlanta, GA",
+                tv: "ABC",
+                note: "SEC Championship (Neutral)"
+            },
+
+            // =========================================================================
+            // 2. TAMPA BAY BUCCANEERS (2026 NFL SEASON)
+            // =========================================================================
+            {
+                id: "tb-1",
+                teamId: "bucs",
+                date: "2026-12-06",
+                time: "1:00 PM",
+                homeAway: "vs",
+                opponent: "Los Angeles Chargers",
+                venue: "Raymond James Stadium, Tampa, FL",
+                tv: "CBS",
+                note: "NFL Week 13"
+            },
+            {
+                id: "tb-2",
+                teamId: "bucs",
+                date: "2026-12-13",
+                time: "1:00 PM",
+                homeAway: "@",
+                opponent: "Baltimore Ravens",
+                venue: "M&T Bank Stadium, Baltimore, MD",
+                tv: "FOX",
+                note: "NFL Week 14"
+            },
+            {
+                id: "tb-3",
+                teamId: "bucs",
+                date: "2026-12-20",
+                time: "1:00 PM",
+                homeAway: "vs",
+                opponent: "New Orleans Saints",
+                venue: "Raymond James Stadium, Tampa, FL",
+                tv: "FOX",
+                note: "NFL Week 15"
+            },
+            {
+                id: "tb-4",
+                teamId: "bucs",
+                date: "2026-12-27",
+                time: "1:00 PM",
+                homeAway: "@",
+                opponent: "Atlanta Falcons",
+                venue: "Mercedes-Benz Stadium, Atlanta, GA",
+                tv: "FOX",
+                note: "NFL Week 16"
+            },
+            {
+                id: "tb-5",
+                teamId: "bucs",
+                date: "2027-01-03",
+                time: "1:00 PM",
+                homeAway: "vs",
+                opponent: "Los Angeles Rams",
+                venue: "Raymond James Stadium, Tampa, FL",
+                tv: "FOX",
+                note: "NFL Week 17"
+            },
+            {
+                id: "tb-6",
+                teamId: "bucs",
+                date: "2027-01-10",
+                time: "1:00 PM",
+                homeAway: "@",
+                opponent: "New Orleans Saints",
+                venue: "Caesars Superdome, New Orleans, LA",
+                tv: "FOX",
+                note: "NFL Week 18"
+            },
+
+            // =========================================================================
+            // 3. LOS ANGELES LAKERS (2026–27 NBA SEASON)
+            // =========================================================================
+            { id: "lal-1",  teamId: "lakers", date: "2026-12-06", time: "7:00 PM",  homeAway: "@",  opponent: "Oklahoma City Thunder",  venue: "Paycom Center, Oklahoma City, OK",         tv: "NBA TV / Spectrum SN" },
+            { id: "lal-2",  teamId: "lakers", date: "2026-12-10", time: "10:00 PM", homeAway: "vs", opponent: "Utah Jazz",              venue: "Crypto.com Arena, Los Angeles, CA",        tv: "Spectrum SN / League Pass" },
+            { id: "lal-3",  teamId: "lakers", date: "2026-12-14", time: "10:00 PM", homeAway: "vs", opponent: "New Orleans Pelicans",   venue: "Crypto.com Arena, Los Angeles, CA",        tv: "Spectrum SN / League Pass" },
+            { id: "lal-4",  teamId: "lakers", date: "2026-12-16", time: "9:30 PM",  homeAway: "@",  opponent: "Minnesota Timberwolves", venue: "Target Center, Minneapolis, MN",           tv: "ESPN / Spectrum SN" },
+            { id: "lal-5",  teamId: "lakers", date: "2026-12-18", time: "8:00 PM",  homeAway: "@",  opponent: "Minnesota Timberwolves", venue: "Target Center, Minneapolis, MN",           tv: "Spectrum SN / League Pass" },
+            { id: "lal-6",  teamId: "lakers", date: "2026-12-19", time: "9:00 PM",  homeAway: "@",  opponent: "Denver Nuggets",         venue: "Ball Arena, Denver, CO",                   tv: "NBA TV / Spectrum SN" },
+            { id: "lal-7",  teamId: "lakers", date: "2026-12-21", time: "10:00 PM", homeAway: "vs", opponent: "Indiana Pacers",         venue: "Crypto.com Arena, Los Angeles, CA",        tv: "Spectrum SN / League Pass" },
+            { id: "lal-8",  teamId: "lakers", date: "2026-12-23", time: "10:00 PM", homeAway: "vs", opponent: "Denver Nuggets",         venue: "Crypto.com Arena, Los Angeles, CA",        tv: "ESPN / Spectrum SN" },
+            { id: "lal-9",  teamId: "lakers", date: "2026-12-25", time: "5:00 PM",  homeAway: "vs", opponent: "Philadelphia 76ers",     venue: "Crypto.com Arena, Los Angeles, CA",        tv: "ABC / ESPN", note: "Christmas Day" },
+            { id: "lal-10", teamId: "lakers", date: "2026-12-27", time: "9:00 PM",  homeAway: "vs", opponent: "Memphis Grizzlies",      venue: "Crypto.com Arena, Los Angeles, CA",        tv: "Spectrum SN / League Pass" },
+            { id: "lal-11", teamId: "lakers", date: "2026-12-29", time: "10:30 PM", homeAway: "vs", opponent: "Houston Rockets",        venue: "Crypto.com Arena, Los Angeles, CA",        tv: "TNT / Spectrum SN" },
+            { id: "lal-12", teamId: "lakers", date: "2026-12-31", time: "8:00 PM",  homeAway: "@",  opponent: "New Orleans Pelicans",   venue: "Smoothie King Center, New Orleans, LA",    tv: "NBA TV / Spectrum SN" },
+            { id: "lal-13", teamId: "lakers", date: "2027-01-02", time: "8:00 PM",  homeAway: "@",  opponent: "Chicago Bulls",          venue: "United Center, Chicago, IL",               tv: "Spectrum SN / League Pass" },
+            { id: "lal-14", teamId: "lakers", date: "2027-01-03", time: "7:00 PM",  homeAway: "@",  opponent: "Toronto Raptors",        venue: "Scotiabank Arena, Toronto, ON",            tv: "Spectrum SN / League Pass" },
+            { id: "lal-15", teamId: "lakers", date: "2027-01-05", time: "7:00 PM",  homeAway: "@",  opponent: "Washington Wizards",     venue: "Capital One Arena, Washington, DC",        tv: "Spectrum SN / League Pass" },
+            { id: "lal-16", teamId: "lakers", date: "2027-01-07", time: "10:00 PM", homeAway: "vs", opponent: "Boston Celtics",         venue: "Crypto.com Arena, Los Angeles, CA",        tv: "TNT / Spectrum SN" },
+            { id: "lal-17", teamId: "lakers", date: "2027-01-08", time: "10:00 PM", homeAway: "vs", opponent: "Detroit Pistons",        venue: "Crypto.com Arena, Los Angeles, CA",        tv: "Spectrum SN / League Pass" },
+            { id: "lal-18", teamId: "lakers", date: "2027-01-11", time: "10:30 PM", homeAway: "@",  opponent: "LA Clippers",            venue: "Intuit Dome, Inglewood, CA",               tv: "NBA TV / Spectrum SN" },
+            { id: "lal-19", teamId: "lakers", date: "2027-01-13", time: "10:00 PM", homeAway: "@",  opponent: "Portland Trail Blazers", venue: "Moda Center, Portland, OR",                tv: "Spectrum SN / League Pass" },
+            { id: "lal-20", teamId: "lakers", date: "2027-01-14", time: "10:00 PM", homeAway: "vs", opponent: "Orlando Magic",          venue: "Crypto.com Arena, Los Angeles, CA",        tv: "NBA TV / Spectrum SN" },
+            { id: "lal-21", teamId: "lakers", date: "2027-01-17", time: "9:30 PM",  homeAway: "vs", opponent: "Milwaukee Bucks",        venue: "Crypto.com Arena, Los Angeles, CA",        tv: "Spectrum SN / League Pass" },
+            { id: "lal-22", teamId: "lakers", date: "2027-01-19", time: "10:00 PM", homeAway: "@",  opponent: "Sacramento Kings",       venue: "Golden 1 Center, Sacramento, CA",          tv: "Spectrum SN / League Pass" },
+            { id: "lal-23", teamId: "lakers", date: "2027-03-16", time: "10:00 PM", homeAway: "@",  opponent: "Portland Trail Blazers", venue: "Moda Center, Portland, OR",                tv: "Spectrum SN / League Pass" },
+            { id: "lal-24", teamId: "lakers", date: "2027-03-17", time: "10:00 PM", homeAway: "vs", opponent: "Phoenix Suns",           venue: "Crypto.com Arena, Los Angeles, CA",        tv: "ESPN / Spectrum SN" },
+            { id: "lal-25", teamId: "lakers", date: "2027-03-19", time: "10:30 PM", homeAway: "vs", opponent: "Atlanta Hawks",          venue: "Crypto.com Arena, Los Angeles, CA",        tv: "Spectrum SN / League Pass" },
+            { id: "lal-26", teamId: "lakers", date: "2027-03-21", time: "9:00 PM",  homeAway: "vs", opponent: "Dallas Mavericks",       venue: "Crypto.com Arena, Los Angeles, CA",        tv: "NBC / Peacock" },
+
+            // =========================================================================
+            // 4. TEXAS LONGHORNS MEN'S BASKETBALL (2026–27 SEASON)
+            // =========================================================================
+            { id: "utb-1",  teamId: "ut_mbb", date: "2026-12-08", time: "8:00 PM",  homeAway: "vs", opponent: "Jackson State Tigers",     venue: "Moody Center, Austin, TX",                  tv: "SECN+" },
+            { id: "utb-2",  teamId: "ut_mbb", date: "2026-12-12", time: "5:30 PM",  homeAway: "vs", opponent: "Miami Hurricanes",         venue: "Toyota Center, Houston, TX",                tv: "ESPN2", note: "Neutral Site" },
+            { id: "utb-3",  teamId: "ut_mbb", date: "2026-12-16", time: "9:00 PM",  homeAway: "vs", opponent: "Memphis Tigers",           venue: "Moody Center, Austin, TX",                  tv: "ESPN2" },
+            { id: "utb-4",  teamId: "ut_mbb", date: "2026-12-21", time: "8:00 PM",  homeAway: "vs", opponent: "Prairie View A&M Panthers",venue: "Moody Center, Austin, TX",                  tv: "SECN+" },
+            { id: "utb-5",  teamId: "ut_mbb", date: "2026-12-29", time: "8:00 PM",  homeAway: "vs", opponent: "East Texas A&M Lions",     venue: "Moody Center, Austin, TX",                  tv: "SECN+" },
+            { id: "utb-6",  teamId: "ut_mbb", date: "2027-01-02", time: "6:00 PM",  homeAway: "vs", opponent: "Florida Gators",           venue: "Moody Center, Austin, TX",                  tv: "SEC Network" },
+            { id: "utb-7",  teamId: "ut_mbb", date: "2027-01-05", time: "9:00 PM",  homeAway: "@",  opponent: "Georgia Bulldogs",         venue: "Stegeman Coliseum, Athens, GA",             tv: "SEC Network" },
+            { id: "utb-8",  teamId: "ut_mbb", date: "2027-01-09", time: "12:00 PM", homeAway: "@",  opponent: "Ole Miss Rebels",          venue: "Pavilion at Ole Miss, Oxford, MS",          tv: "ESPN2" },
+            { id: "utb-9",  teamId: "ut_mbb", date: "2027-01-12", time: "9:00 PM",  homeAway: "vs", opponent: "Auburn Tigers",            venue: "Moody Center, Austin, TX",                  tv: "ESPN / ESPN2" },
+            { id: "utb-10", teamId: "ut_mbb", date: "2027-01-16", time: "12:00 PM", homeAway: "vs", opponent: "Oklahoma Sooners",         venue: "Moody Center, Austin, TX",                  tv: "ESPN / ESPN2" },
+            { id: "utb-11", teamId: "ut_mbb", date: "2027-01-19", time: "9:00 PM",  homeAway: "@",  opponent: "LSU Tigers",               venue: "Pete Maravich Assembly Center, Baton Rouge, LA", tv: "SEC Network" },
+            { id: "utb-12", teamId: "ut_mbb", date: "2027-01-23", time: "6:00 PM",  homeAway: "vs", opponent: "Arkansas Razorbacks",      venue: "Moody Center, Austin, TX",                  tv: "SEC Network" },
+            { id: "utb-13", teamId: "ut_mbb", date: "2027-01-27", time: "8:00 PM",  homeAway: "@",  opponent: "South Carolina Gamecocks", venue: "Colonial Life Arena, Columbia, SC",         tv: "SEC Network" },
+            { id: "utb-14", teamId: "ut_mbb", date: "2027-01-30", time: "12:00 PM", homeAway: "vs", opponent: "Kentucky Wildcats",        venue: "Moody Center, Austin, TX",                  tv: "ESPN / ABC" },
+            { id: "utb-15", teamId: "ut_mbb", date: "2027-02-06", time: "12:00 PM", homeAway: "@",  opponent: "Florida Gators",           venue: "Stephen C. O'Connell Center, Gainesville, FL", tv: "ESPN / ABC" },
+            { id: "utb-16", teamId: "ut_mbb", date: "2027-02-09", time: "7:00 PM",  homeAway: "vs", opponent: "Alabama Crimson Tide",     venue: "Moody Center, Austin, TX",                  tv: "ESPN / ESPN2" },
+            { id: "utb-17", teamId: "ut_mbb", date: "2027-02-13", time: "2:00 PM",  homeAway: "@",  opponent: "Vanderbilt Commodores",    venue: "Memorial Gymnasium, Nashville, TN",         tv: "SEC Network" },
+            { id: "utb-18", teamId: "ut_mbb", date: "2027-02-17", time: "9:00 PM",  homeAway: "vs", opponent: "Texas A&M Aggies",         venue: "Moody Center, Austin, TX",                  tv: "ESPN2 / ESPNU" },
+            { id: "utb-19", teamId: "ut_mbb", date: "2027-02-20", time: "8:30 PM",  homeAway: "@",  opponent: "Oklahoma Sooners",         venue: "Lloyd Noble Center, Norman, OK",            tv: "SEC Network" },
+            { id: "utb-20", teamId: "ut_mbb", date: "2027-02-24", time: "7:00 PM",  homeAway: "@",  opponent: "Mississippi State Bulldogs",venue: "Humphrey Coliseum, Starkville, MS",        tv: "SEC Network" },
+            { id: "utb-21", teamId: "ut_mbb", date: "2027-02-27", time: "1:00 PM",  homeAway: "vs", opponent: "Tennessee Volunteers",     venue: "Moody Center, Austin, TX",                  tv: "ESPN / ESPN2" },
+            { id: "utb-22", teamId: "ut_mbb", date: "2027-03-02", time: "7:00 PM",  homeAway: "vs", opponent: "Missouri Tigers",          venue: "Moody Center, Austin, TX",                  tv: "SEC Network" },
+            { id: "utb-23", teamId: "ut_mbb", date: "2027-03-06", time: "8:00 PM",  homeAway: "@",  opponent: "Texas A&M Aggies",         venue: "Reed Arena, College Station, TX",           tv: "ESPN / ESPN2" },
+
+            // =========================================================================
+            // 5. TAMPA BAY RAYS (2027 SPRING TRAINING & OPENING HOMESTAND)
+            // =========================================================================
+            { id: "rays-1",  teamId: "rays", date: "2027-02-19", time: "6:05 PM",  homeAway: "@",  opponent: "Minnesota Twins",        venue: "Hammond Stadium, Fort Myers, FL",             tv: "FanDuel Sports Sun / MLB.TV", note: "Spring Training" },
+            { id: "rays-2",  teamId: "rays", date: "2027-02-20", time: "1:05 PM",  homeAway: "vs", opponent: "Boston Red Sox",         venue: "Charlotte Sports Park, Port Charlotte, FL",   tv: "FanDuel Sports Sun", note: "Spring Training" },
+            { id: "rays-3",  teamId: "rays", date: "2027-02-21", time: "1:05 PM",  homeAway: "vs", opponent: "Baltimore Orioles",      venue: "Charlotte Sports Park, Port Charlotte, FL",   tv: "FanDuel Sports Sun", note: "Spring Training" },
+            { id: "rays-4",  teamId: "rays", date: "2027-02-22", time: "1:05 PM",  homeAway: "@",  opponent: "Atlanta Braves",         venue: "CoolToday Park, North Port, FL",              tv: "MLB.TV", note: "Spring Training" },
+            { id: "rays-5",  teamId: "rays", date: "2027-02-23", time: "1:05 PM",  homeAway: "vs", opponent: "New York Yankees",       venue: "Charlotte Sports Park, Port Charlotte, FL",   tv: "FanDuel Sports Sun", note: "Spring Training" },
+            { id: "rays-6",  teamId: "rays", date: "2027-02-24", time: "1:05 PM",  homeAway: "@",  opponent: "Baltimore Orioles",      venue: "Ed Smith Stadium, Sarasota, FL",              tv: "MLB.TV", note: "Spring Training" },
+            { id: "rays-7",  teamId: "rays", date: "2027-02-25", time: "1:05 PM",  homeAway: "vs", opponent: "Minnesota Twins",        venue: "Charlotte Sports Park, Port Charlotte, FL",   tv: "FanDuel Sports Sun", note: "Spring Training" },
+            { id: "rays-8",  teamId: "rays", date: "2027-02-26", time: "1:05 PM",  homeAway: "@",  opponent: "Atlanta Braves",         venue: "CoolToday Park, North Port, FL",              tv: "MLB.TV", note: "Spring Training" },
+            { id: "rays-9",  teamId: "rays", date: "2027-02-27", time: "1:05 PM",  homeAway: "vs", opponent: "Pittsburgh Pirates",     venue: "Charlotte Sports Park, Port Charlotte, FL",   tv: "FanDuel Sports Sun", note: "Spring Training" },
+            { id: "rays-10", teamId: "rays", date: "2027-02-28", time: "1:05 PM",  homeAway: "@",  opponent: "New York Yankees",       venue: "George M. Steinbrenner Field, Tampa, FL",     tv: "YES / MLB.TV", note: "Spring Training" },
+            { id: "rays-11", teamId: "rays", date: "2027-03-03", time: "1:07 PM",  homeAway: "@",  opponent: "Toronto Blue Jays",      venue: "TD Ballpark, Dunedin, FL",                    tv: "Sportsnet / MLB.TV", note: "Spring Training" },
+            { id: "rays-12", teamId: "rays", date: "2027-03-06", time: "1:05 PM",  homeAway: "@",  opponent: "Minnesota Twins",        venue: "Hammond Stadium, Fort Myers, FL",             tv: "MLB.TV", note: "Spring Training" },
+            { id: "rays-13", teamId: "rays", date: "2027-03-07", time: "1:05 PM",  homeAway: "@",  opponent: "Atlanta Braves",         venue: "CoolToday Park, North Port, FL",              tv: "MLB.TV", note: "Spring Training" },
+            { id: "rays-14", teamId: "rays", date: "2027-03-10", time: "1:05 PM",  homeAway: "@",  opponent: "Detroit Tigers",         venue: "Publix Field, Lakeland, FL",                  tv: "MLB.TV", note: "Spring Training" },
+            { id: "rays-15", teamId: "rays", date: "2027-03-15", time: "6:05 PM",  homeAway: "@",  opponent: "Baltimore Orioles",      venue: "Ed Smith Stadium, Sarasota, FL",              tv: "MLB.TV", note: "Spring Training" },
+            { id: "rays-16", teamId: "rays", date: "2027-03-17", time: "1:05 PM",  homeAway: "@",  opponent: "Pittsburgh Pirates",     venue: "LECOM Park, Bradenton, FL",                   tv: "MLB.TV", note: "Spring Training" },
+            { id: "rays-17", teamId: "rays", date: "2027-03-19", time: "1:05 PM",  homeAway: "@",  opponent: "Philadelphia Phillies",  venue: "BayCare Ballpark, Clearwater, FL",            tv: "NBCSP / MLB.TV", note: "Spring Training" },
+            { id: "rays-18", teamId: "rays", date: "2027-03-21", time: "1:05 PM",  homeAway: "@",  opponent: "New York Yankees",       venue: "George M. Steinbrenner Field, Tampa, FL",     tv: "YES / MLB.TV", note: "Spring Training" },
+            { id: "rays-19", teamId: "rays", date: "2027-03-22", time: "1:05 PM",  homeAway: "vs", opponent: "Detroit Tigers",         venue: "Tropicana Field, St. Petersburg, FL",         tv: "FanDuel Sports Sun", note: "Spring Training" },
+            { id: "rays-20", teamId: "rays", date: "2027-03-23", time: "12:35 PM", homeAway: "vs", opponent: "Detroit Tigers",         venue: "Tropicana Field, St. Petersburg, FL",         tv: "FanDuel Sports Sun", note: "Spring Training" },
+            { id: "rays-21", teamId: "rays", date: "2027-03-25", time: "4:10 PM",  homeAway: "vs", opponent: "Baltimore Orioles",      venue: "Tropicana Field, St. Petersburg, FL",         tv: "FanDuel Sports Sun", note: "Opening Day" },
+            { id: "rays-22", teamId: "rays", date: "2027-03-26", time: "6:40 PM",  homeAway: "vs", opponent: "Baltimore Orioles",      venue: "Tropicana Field, St. Petersburg, FL",         tv: "FanDuel Sports Sun" },
+            { id: "rays-23", teamId: "rays", date: "2027-03-27", time: "4:10 PM",  homeAway: "vs", opponent: "Baltimore Orioles",      venue: "Tropicana Field, St. Petersburg, FL",         tv: "FanDuel Sports Sun" },
+            { id: "rays-24", teamId: "rays", date: "2027-03-29", time: "6:40 PM",  homeAway: "vs", opponent: "Los Angeles Angels",     venue: "Tropicana Field, St. Petersburg, FL",         tv: "FanDuel Sports Sun" },
+            { id: "rays-25", teamId: "rays", date: "2027-03-30", time: "6:40 PM",  homeAway: "vs", opponent: "Los Angeles Angels",     venue: "Tropicana Field, St. Petersburg, FL",         tv: "FanDuel Sports Sun" },
+            { id: "rays-26", teamId: "rays", date: "2027-03-31", time: "1:10 PM",  homeAway: "vs", opponent: "Los Angeles Angels",     venue: "Tropicana Field, St. Petersburg, FL",         tv: "FanDuel Sports Sun" },
+
+            // =========================================================================
+            // 6. TEXAS LONGHORNS BASEBALL (2027 SEASON)
+            // =========================================================================
+            { id: "utbsb-1",  teamId: "ut_baseball", date: "2027-02-19", time: "8:00 PM", homeAway: "vs", opponent: "Clemson Tigers",                venue: "Globe Life Field, Arlington, TX",  tv: "FloSports", note: "Shriners Children's College Showdown" },
+            { id: "utbsb-2",  teamId: "ut_baseball", date: "2027-02-20", time: "8:00 PM", homeAway: "vs", opponent: "TCU Horned Frogs",              venue: "Globe Life Field, Arlington, TX",  tv: "FloSports", note: "Shriners Children's College Showdown" },
+            { id: "utbsb-3",  teamId: "ut_baseball", date: "2027-02-21", time: "3:30 PM", homeAway: "vs", opponent: "Virginia Cavaliers",            venue: "Globe Life Field, Arlington, TX",  tv: "FloSports", note: "Shriners Children's College Showdown" },
+            { id: "utbsb-4",  teamId: "ut_baseball", date: "2027-02-23", time: "7:30 PM", homeAway: "vs", opponent: "Lamar Cardinals",               venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" },
+            { id: "utbsb-5",  teamId: "ut_baseball", date: "2027-02-26", time: "7:30 PM", homeAway: "vs", opponent: "Washington State Cougars",      venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" },
+            { id: "utbsb-6",  teamId: "ut_baseball", date: "2027-02-27", time: "3:00 PM", homeAway: "vs", opponent: "Washington State Cougars",      venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" },
+            { id: "utbsb-7",  teamId: "ut_baseball", date: "2027-02-28", time: "2:00 PM", homeAway: "vs", opponent: "Washington State Cougars",      venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" },
+            { id: "utbsb-8",  teamId: "ut_baseball", date: "2027-03-02", time: "7:30 PM", homeAway: "vs", opponent: "Texas Southern Tigers",         venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" },
+            { id: "utbsb-9",  teamId: "ut_baseball", date: "2027-03-05", time: "7:30 PM", homeAway: "vs", opponent: "Loyola Marymount Lions",        venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" },
+            { id: "utbsb-10", teamId: "ut_baseball", date: "2027-03-06", time: "3:00 PM", homeAway: "vs", opponent: "Loyola Marymount Lions",        venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" },
+            { id: "utbsb-11", teamId: "ut_baseball", date: "2027-03-07", time: "2:00 PM", homeAway: "vs", opponent: "Loyola Marymount Lions",        venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" },
+            { id: "utbsb-12", teamId: "ut_baseball", date: "2027-03-09", time: "7:30 PM", homeAway: "vs", opponent: "Texas A&M-Corpus Christi Islanders", venue: "UFCU Disch-Falk Field, Austin, TX", tv: "SECN+" },
+            { id: "utbsb-13", teamId: "ut_baseball", date: "2027-03-12", time: "7:30 PM", homeAway: "vs", opponent: "Murray State Racers",           venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" },
+            { id: "utbsb-14", teamId: "ut_baseball", date: "2027-03-13", time: "3:00 PM", homeAway: "vs", opponent: "Murray State Racers",           venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" },
+            { id: "utbsb-15", teamId: "ut_baseball", date: "2027-03-14", time: "2:00 PM", homeAway: "vs", opponent: "Murray State Racers",           venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" },
+            { id: "utbsb-16", teamId: "ut_baseball", date: "2027-03-16", time: "7:30 PM", homeAway: "vs", opponent: "Tarleton State Texans",         venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" },
+            { id: "utbsb-17", teamId: "ut_baseball", date: "2027-03-19", time: "7:30 PM", homeAway: "@",  opponent: "LSU Tigers",                    venue: "Alex Box Stadium, Baton Rouge, LA",tv: "SEC Network / SECN+", note: "SEC Series" },
+            { id: "utbsb-18", teamId: "ut_baseball", date: "2027-03-20", time: "3:00 PM", homeAway: "@",  opponent: "LSU Tigers",                    venue: "Alex Box Stadium, Baton Rouge, LA",tv: "SEC Network / SECN+", note: "SEC Series" },
+            { id: "utbsb-19", teamId: "ut_baseball", date: "2027-03-21", time: "2:00 PM", homeAway: "@",  opponent: "LSU Tigers",                    venue: "Alex Box Stadium, Baton Rouge, LA",tv: "SEC Network / SECN+", note: "SEC Series" },
+            { id: "utbsb-20", teamId: "ut_baseball", date: "2027-03-23", time: "7:00 PM", homeAway: "@",  opponent: "Texas State Bobcats",           venue: "Bobcat Ballpark, San Marcos, TX",  tv: "ESPN+" },
+            { id: "utbsb-21", teamId: "ut_baseball", date: "2027-03-25", time: "7:30 PM", homeAway: "vs", opponent: "South Carolina Gamecocks",      venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SEC Network / SECN+", note: "SEC Series" },
+            { id: "utbsb-22", teamId: "ut_baseball", date: "2027-03-26", time: "7:30 PM", homeAway: "vs", opponent: "South Carolina Gamecocks",      venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SEC Network / SECN+", note: "SEC Series" },
+            { id: "utbsb-23", teamId: "ut_baseball", date: "2027-03-27", time: "3:00 PM", homeAway: "vs", opponent: "South Carolina Gamecocks",      venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SEC Network / SECN+", note: "SEC Series" },
+            { id: "utbsb-24", teamId: "ut_baseball", date: "2027-03-30", time: "7:30 PM", homeAway: "vs", opponent: "UTRGV Vaqueros",                venue: "UFCU Disch-Falk Field, Austin, TX",tv: "SECN+" }
+        ];
+
+        // Available Months in Navigation
+        const MONTHS = [
+            { year: 2026, month: 11, label: "December 2026", short: "Dec '26" },
+            { year: 2027, month: 0,  label: "January 2027",  short: "Jan '27" },
+            { year: 2027, month: 1,  label: "February 2027", short: "Feb '27" },
+            { year: 2027, month: 2,  label: "March 2027",    short: "Mar '27" }
+        ];
+
+        // Application State
+        let state = {
+            currentMonthIdx: 0, // Defaults to December 2026
+            viewMode: window.innerWidth < 768 ? "list" : "grid", // Mobile defaults to Agenda List View
+            hidePastGames: false,
+            selectedTeams: new Set(Object.keys(TEAMS)),
+            games: [],
+            activeModalGameId: null
+        };
+
+        // Load saved custom games and any user-logged scores from localStorage (v2 resets stale placeholder data)
+        function loadGames() {
+            try {
+                const savedCustom = JSON.parse(localStorage.getItem("my_sports_custom_games_v2") || "[]");
+                const savedScores = JSON.parse(localStorage.getItem("my_sports_game_scores_v2") || "{}");
+
+                const mergedInitial = INITIAL_GAMES.map(g => {
+                    if (savedScores[g.id]) {
+                        return { ...g, ...savedScores[g.id] };
+                    }
+                    return { ...g };
+                });
+
+                state.games = [...mergedInitial, ...savedCustom];
+            } catch (e) {
+                state.games = INITIAL_GAMES.map(g => ({ ...g }));
+            }
+        }
+
+        function saveGamesState() {
+            try {
+                const customOnly = state.games.filter(g => g.isCustom);
+                localStorage.setItem("my_sports_custom_games_v2", JSON.stringify(customOnly));
+
+                const scoreMap = {};
+                state.games.forEach(g => {
+                    if (!g.isCustom && (typeof g.teamScore === "number" || g.scoreCleared)) {
+                        scoreMap[g.id] = {
+                            teamScore: g.teamScore,
+                            oppScore: g.oppScore,
+                            scoreCleared: !!g.scoreCleared
+                        };
+                    }
+                });
+                localStorage.setItem("my_sports_game_scores_v2", JSON.stringify(scoreMap));
+            } catch (e) {
+                console.warn("Could not persist games to localStorage:", e);
+            }
+        }
+
+        // Helper: Check if a game has a valid final score & determine Win/Loss
+        function getGameOutcome(game) {
+            if (typeof game.teamScore === "number" && typeof game.oppScore === "number") {
+                const isWin = game.teamScore > game.oppScore;
+                const isTie = game.teamScore === game.oppScore;
+                const letter = isTie ? "T" : (isWin ? "W" : "L");
+                return {
+                    hasScore: true,
+                    isWin,
+                    isLoss: !isWin && !isTie,
+                    letter,
+                    scoreStr: `${letter} ${game.teamScore}–${game.oppScore}`
+                };
+            }
+            return { hasScore: false };
+        }
+
+        // Convert "7:00 PM" into minutes from midnight for chronological sorting within a day (TBD goes at end)
+        function parseTimeToMinutes(timeStr) {
+            if (!timeStr || timeStr.toUpperCase() === "TBD") return 23 * 60 + 59;
+            const match = timeStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+            if (!match) return 12 * 60;
+            let hours = parseInt(match[1], 10);
+            const minutes = parseInt(match[2], 10);
+            const period = match[3].toUpperCase();
+            if (period === "PM" && hours !== 12) hours += 12;
+            if (period === "AM" && hours === 12) hours = 0;
+            return hours * 60 + minutes;
+        }
+
+        // Format "2026-12-04" into "Friday, Dec 4, 2026"
+        function formatFullDate(dateStr) {
+            const [y, m, d] = dateStr.split("-").map(Number);
+            const dt = new Date(y, m - 1, d);
+            return dt.toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "short",
+                day: "numeric",
+                year: "numeric"
+            });
+        }
+
+        // Compact TV label for tight monthly calendar cells
+        function getCompactTVLabel(tvStr) {
+            if (!tvStr || tvStr === "TBD") return "TV TBD";
+            const firstPart = tvStr.split("/")[0].trim();
+            return firstPart.length > 14 ? firstPart.slice(0, 13) + "…" : firstPart;
+        }
+
+        // Dynamically calculate live record adjustments from user-logged or edited scores
+        function getDynamicTeamRecord(teamId) {
+            const team = TEAMS[teamId];
+            if (!team) return "";
+            const baseRecord = team.record;
+
+            // Only adjust numeric W-L records (skip "Offseason")
+            const match = baseRecord.match(/^(\d+)[–-](\d+)(.*)$/);
+            if (!match) return baseRecord;
+
+            let wins = parseInt(match[1], 10);
+            let losses = parseInt(match[2], 10);
+            const suffix = match[3] || "";
+
+            // Compare current game outcomes against INITIAL_GAMES baseline
+            const initialMap = {};
+            INITIAL_GAMES.forEach(g => { initialMap[g.id] = g; });
+
+            state.games.filter(g => g.teamId === teamId).forEach(g => {
+                const init = initialMap[g.id];
+                const curOut = getGameOutcome(g);
+                const initOut = init ? getGameOutcome(init) : { hasScore: false };
+
+                if (initOut.hasScore) {
+                    if (initOut.isWin) wins--;
+                    if (initOut.isLoss) losses--;
+                }
+                if (curOut.hasScore) {
+                    if (curOut.isWin) wins++;
+                    if (curOut.isLoss) losses++;
+                }
+            });
+
+            return `${Math.max(0, wins)}–${Math.max(0, losses)}${suffix}`;
+        }
+
+        // Filter games based on selected teams and "Hide Past Games" toggle
+        function getFilteredGames() {
+            return state.games
+                .filter(g => state.selectedTeams.has(g.teamId))
+                .filter(g => !state.hidePastGames || g.date >= TODAY_STR)
+                .sort((a, b) => {
+                    if (a.date !== b.date) return a.date.localeCompare(b.date);
+                    return parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time);
+                });
+        }
+
+        // Render Current Records & Standings Strip
+        function renderStandingsStrip() {
+            const container = document.getElementById("standings-strip");
+            if (!container) return;
+
+            const isSingleFiltered = state.selectedTeams.size === 1;
+
+            container.innerHTML = Object.values(TEAMS).map(team => {
+                const isOnlyThis = isSingleFiltered && state.selectedTeams.has(team.id);
+                const isDimmed = !state.selectedTeams.has(team.id);
+                const liveRecord = getDynamicTeamRecord(team.id);
+
+                return `
+                    <button type="button" onclick="soloOrRestoreTeam('${team.id}')" class="min-w-[185px] md:min-w-0 text-left rounded-xl bg-slate-900/95 hover:bg-slate-800/90 border p-3 transition-all cursor-pointer flex flex-col justify-between shrink-0 ${
+                        isOnlyThis
+                            ? "ring-2 ring-amber-400 border-amber-400"
+                            : isDimmed
+                                ? "border-slate-800/60 opacity-50 hover:opacity-90"
+                                : "border-slate-800 hover:border-slate-700"
+                    }" style="border-top: 3px solid ${team.primaryColor};">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-white truncate">
+                                <i class="fa-solid ${team.sportIcon} text-[10px]" style="color: ${team.accentColor};"></i>
+                                <span class="truncate">${team.shortName}</span>
+                            </span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">
+                                ${team.league}
+                            </span>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-1">
+                            <span class="text-base font-extrabold text-white tracking-tight">${liveRecord}</span>
+                            <span class="text-[11px] font-bold truncate" style="color: ${team.borderAccent};">${team.standing}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-1 truncate">
+                            ${team.streakOrStatus}
+                        </div>
+                    </button>
+                `;
+            }).join("");
+        }
+
+        // Clicking a standings card isolates that team; clicking again restores all 6 teams
+        function soloOrRestoreTeam(teamId) {
+            if (state.selectedTeams.size === 1 && state.selectedTeams.has(teamId)) {
+                state.selectedTeams = new Set(Object.keys(TEAMS));
+                showToast("Showing all 6 teams");
+            } else {
+                state.selectedTeams = new Set([teamId]);
+                showToast(`Filtered to ${TEAMS[teamId].name}`);
+            }
+            render();
+        }
+
+        function toggleTeamFilter(teamId) {
+            if (state.selectedTeams.has(teamId)) {
+                state.selectedTeams.delete(teamId);
+            } else {
+                state.selectedTeams.add(teamId);
+            }
+            render();
+        }
+
+        function toggleHidePast(checked) {
+            state.hidePastGames = checked;
+            render();
+        }
+
+        // Render Team Filter Pills
+        function renderTeamFilters() {
+            const container = document.getElementById("team-filters");
+            container.innerHTML = "";
+
+            Object.values(TEAMS).forEach(team => {
+                const isSelected = state.selectedTeams.has(team.id);
+                const count = state.games.filter(g => g.teamId === team.id).length;
+
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.onclick = () => toggleTeamFilter(team.id);
+                btn.className = `inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer select-none ${
+                    isSelected
+                        ? "text-white shadow-sm"
+                        : "bg-slate-950/70 text-slate-400 border-slate-800 hover:border-slate-700 opacity-75 hover:opacity-100"
+                }`;
+
+                if (isSelected) {
+                    btn.style.backgroundColor = team.primaryColor;
+                    btn.style.borderColor = team.borderAccent;
+                }
+
+                btn.innerHTML = `
+                    <i class="fa-solid ${team.sportIcon} text-[11px]" style="color: ${isSelected ? team.accentColor : '#94a3b8'}"></i>
+                    <span>${team.shortName}</span>
+                    <span class="text-[11px] px-1.5 py-0.5 rounded-md ${isSelected ? "bg-black/30 text-white" : "bg-slate-800 text-slate-400"}">
+                        ${count > 0 ? count : "Offseason"}
+                    </span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        // Render Bottom Team Legend
+        function renderLegend() {
+            const legendEl = document.getElementById("team-legend");
+            legendEl.innerHTML = Object.values(TEAMS).map(team => `
+                <div class="inline-flex items-center gap-2 text-xs text-slate-300">
+                    <span class="w-3 h-3 rounded-sm shrink-0 flex items-center justify-center" style="background-color: ${team.primaryColor}; border: 1.5px solid ${team.borderAccent};"></span>
+                    <span class="font-medium">${team.name}</span>
+                    <span class="text-slate-500">(${team.league})</span>
+                </div>
+            `).join("");
+        }
+
+        // Render Quick Month Switcher Pills
+        function renderQuickMonths() {
+            const container = document.getElementById("quick-months");
+            container.innerHTML = MONTHS.map((m, idx) => {
+                const active = idx === state.currentMonthIdx;
+                return `
+                    <button onclick="setMonthIndex(${idx})" class="px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                        active ? "bg-slate-800 text-white shadow-xs" : "text-slate-400 hover:text-white"
+                    }">
+                        ${m.short}
+                    </button>
+                `;
+            }).join("");
+        }
+
+        // Render Monthly Grid View
+        function renderGridView() {
+            const { year, month } = MONTHS[state.currentMonthIdx];
+            const grid = document.getElementById("calendar-grid");
+            grid.innerHTML = "";
+
+            const firstDayOfMonth = new Date(year, month, 1).getDay(); // 0 (Sun) - 6 (Sat)
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const totalCells = Math.ceil((firstDayOfMonth + daysInMonth) / 7) * 7;
+
+            const filteredGames = getFilteredGames();
+            const gamesByDate = {};
+            filteredGames.forEach(game => {
+                if (!gamesByDate[game.date]) gamesByDate[game.date] = [];
+                gamesByDate[game.date].push(game);
+            });
+
+            let monthGameCount = 0;
+
+            for (let i = 0; i < totalCells; i++) {
+                const dayNumber = i - firstDayOfMonth + 1;
+                const isCurrentMonth = dayNumber >= 1 && dayNumber <= daysInMonth;
+
+                const cell = document.createElement("div");
+
+                if (!isCurrentMonth) {
+                    cell.className = "min-h-[105px] sm:min-h-[140px] bg-slate-950/60 p-1.5 sm:p-2";
+                    grid.appendChild(cell);
+                    continue;
+                }
+
+                const mm = String(month + 1).padStart(2, "0");
+                const dd = String(dayNumber).padStart(2, "0");
+                const dateStr = `${year}-${mm}-${dd}`;
+                const isToday = dateStr === TODAY_STR;
+                const isPast = dateStr < TODAY_STR;
+                const dayGames = gamesByDate[dateStr] || [];
+                monthGameCount += dayGames.length;
+
+                cell.className = `min-h-[115px] sm:min-h-[150px] p-1.5 sm:p-2 flex flex-col transition-colors ${
+                    isToday
+                        ? "bg-amber-500/10 ring-2 ring-inset ring-amber-400"
+                        : isPast
+                            ? "past-day-cell"
+                            : "bg-slate-900 hover:bg-slate-800/40"
+                }`;
+
+                // Date Header Row inside Cell
+                const dateHeader = document.createElement("div");
+                dateHeader.className = "flex items-center justify-between mb-1.5";
+                dateHeader.innerHTML = `
+                    <span class="inline-flex items-center justify-center text-xs font-bold ${
+                        isToday
+                            ? "w-6 h-6 rounded-full bg-amber-400 text-slate-950 shadow-xs"
+                            : isPast
+                                ? "text-slate-500 line-through decoration-slate-500/80 px-1"
+                                : "text-slate-300 px-1"
+                    }">
+                        ${dayNumber}
+                    </span>
+                    ${
+                        isToday
+                            ? '<span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 bg-amber-500/20 border border-amber-500/30 px-1.5 py-0.5 rounded">Today</span>'
+                            : isPast
+                                ? '<span class="text-[9px] font-bold uppercase tracking-wider text-slate-500 bg-slate-900/90 border border-slate-800 px-1.5 py-0.5 rounded">Past</span>'
+                                : ""
+                    }
+                `;
+                cell.appendChild(dateHeader);
+
+                // Events Container
+                const eventsList = document.createElement("div");
+                eventsList.className = "day-events space-y-1.5 overflow-y-auto max-h-[118px] pr-0.5";
+
+                dayGames.forEach(game => {
+                    const team = TEAMS[game.teamId];
+                    const outcome = getGameOutcome(game);
+                    const tvText = game.tv || "TBD";
+                    const compactTV = getCompactTVLabel(tvText);
+                    const isTBDTV = tvText === "TBD";
+
+                    const eventBtn = document.createElement("button");
+                    eventBtn.type = "button";
+                    eventBtn.onclick = () => openGameModal(game.id);
+                    eventBtn.className = `w-full text-left rounded-lg px-1.5 py-1.5 text-[11px] leading-tight text-white shadow-xs hover:brightness-110 active:scale-[0.99] transition cursor-pointer block ${
+                        isPast && !outcome.hasScore ? "opacity-75" : ""
+                    }`;
+                    eventBtn.style.backgroundColor = team.primaryColor;
+
+                    // Highlight Win (Emerald) or Loss (Rose) on border
+                    if (outcome.hasScore) {
+                        eventBtn.style.borderLeft = outcome.isWin
+                            ? "4px solid #34D399"
+                            : outcome.isLoss
+                                ? "4px solid #FB7185"
+                                : "4px solid #FBBF24";
+                    } else {
+                        eventBtn.style.borderLeft = `3px solid ${team.accentColor}`;
+                    }
+
+                    const statusRowHtml = outcome.hasScore
+                        ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold tracking-tight ${
+                                outcome.isWin
+                                    ? "bg-emerald-500 text-slate-950"
+                                    : outcome.isLoss
+                                        ? "bg-rose-500 text-white"
+                                        : "bg-amber-400 text-slate-950"
+                            }">
+                                ${outcome.scoreStr}
+                           </span>`
+                        : `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] font-bold tracking-tight truncate max-w-full ${
+                                isTBDTV ? "bg-black/25 text-white/75" : "bg-black/40 text-white"
+                            }" title="TV: ${tvText}">
+                                <i class="fa-solid fa-tv text-[8px] opacity-80"></i>
+                                <span class="truncate">${compactTV}</span>
+                           </span>`;
+
+                    eventBtn.innerHTML = `
+                        <div class="flex items-center justify-between gap-1 font-bold truncate">
+                            <span class="truncate inline-flex items-center gap-1">
+                                <i class="fa-solid ${team.sportIcon} text-[9px] opacity-85"></i>
+                                <span>${team.shortName}</span>
+                            </span>
+                            <span class="text-[10px] opacity-90 shrink-0">${
+                                outcome.hasScore
+                                    ? "FINAL"
+                                    : (game.time === "TBD" ? "TBD" : game.time.replace(" ", ""))
+                            }</span>
+                        </div>
+                        <div class="truncate opacity-95 text-[10px] mt-0.5">
+                            ${game.homeAway} ${game.opponent}
+                        </div>
+                        <div class="mt-1 flex items-center justify-between gap-1">
+                            ${statusRowHtml}
+                        </div>
+                    `;
+                    eventsList.appendChild(eventBtn);
+                });
+
+                cell.appendChild(eventsList);
+                grid.appendChild(cell);
+            }
+
+            document.getElementById("game-count-badge").textContent = `${monthGameCount} game${monthGameCount === 1 ? "" : "s"} in ${MONTHS[state.currentMonthIdx].label}`;
+        }
+
+        // Render Agenda / List View
+        function renderListView() {
+            const { year, month, label } = MONTHS[state.currentMonthIdx];
+            const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+            const container = document.getElementById("list-view-container");
+            container.innerHTML = "";
+
+            const monthGames = getFilteredGames().filter(g => g.date.startsWith(monthPrefix));
+            document.getElementById("game-count-badge").textContent = `${monthGames.length} game${monthGames.length === 1 ? "" : "s"} in ${label}`;
+
+            if (monthGames.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-slate-900 rounded-2xl border border-slate-800 p-10 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-regular fa-calendar-xmark text-xl"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-white">No games shown for selected filters in ${label}</h3>
+                        <p class="text-sm text-slate-400 mt-1 max-w-md mx-auto">
+                            Try selecting additional teams above, unchecking "Hide Past Games", or adding a 2027 Spring Training / Baseball game.
+                        </p>
+                        <button onclick="openAddGameModal()" class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold hover:bg-amber-300 transition cursor-pointer">
+                            <i class="fa-solid fa-plus"></i> Add Game to ${label}
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            // Group games by date
+            const grouped = {};
+            monthGames.forEach(g => {
+                if (!grouped[g.date]) grouped[g.date] = [];
+                grouped[g.date].push(g);
+            });
+
+            Object.entries(grouped).forEach(([dateStr, games]) => {
+                const isToday = dateStr === TODAY_STR;
+                const isPast = dateStr < TODAY_STR;
+
+                const daySection = document.createElement("div");
+                daySection.className = `rounded-2xl border overflow-hidden shadow-md ${
+                    isToday
+                        ? "bg-slate-900 border-amber-400 ring-1 ring-amber-400"
+                        : isPast
+                            ? "past-day-cell border-slate-800/90"
+                            : "bg-slate-900 border-slate-800"
+                }`;
+
+                const headerHtml = `
+                    <div class="px-4 sm:px-6 py-2.5 border-b border-slate-800 flex items-center justify-between ${
+                        isToday ? "bg-amber-500/15" : "bg-slate-950/75"
+                    }">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs sm:text-sm font-bold ${isPast ? "text-slate-400 line-through decoration-slate-500" : "text-white"}">${formatFullDate(dateStr)}</span>
+                            ${
+                                isToday
+                                    ? '<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-950 bg-amber-400 px-2 py-0.5 rounded-full">Today</span>'
+                                    : isPast
+                                        ? '<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-800 border border-slate-700 px-2 py-0.5 rounded-full">Past</span>'
+                                        : ""
+                            }
+                        </div>
+                        <span class="text-xs font-medium text-slate-400">${games.length} game${games.length > 1 ? "s" : ""}</span>
+                    </div>
+                `;
+
+                const rowsHtml = games.map(game => {
+                    const team = TEAMS[game.teamId];
+                    const outcome = getGameOutcome(game);
+                    const tvText = game.tv || "TBD";
+                    const isTBDTV = tvText === "TBD";
+                    const timeDisplay = game.time === "TBD" ? "Time TBD" : `${game.time} EST`;
+
+                    // Win/Loss row tint & left bar
+                    let rowBgClass = "hover:bg-slate-800/50";
+                    let barColor = team.primaryColor;
+                    if (outcome.hasScore) {
+                        if (outcome.isWin) {
+                            rowBgClass = "bg-emerald-950/25 hover:bg-emerald-950/40";
+                            barColor = "#10B981";
+                        } else if (outcome.isLoss) {
+                            rowBgClass = "bg-rose-950/25 hover:bg-rose-950/40";
+                            barColor = "#F43F5E";
+                        }
+                    }
+
+                    const rightBadgeHtml = outcome.hasScore
+                        ? `<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-extrabold tracking-wide shadow-xs ${
+                                outcome.isWin
+                                    ? "bg-emerald-500 text-slate-950"
+                                    : outcome.isLoss
+                                        ? "bg-rose-500 text-white"
+                                        : "bg-amber-400 text-slate-950"
+                            }">
+                                <span>FINAL: ${outcome.scoreStr}</span>
+                           </div>`
+                        : `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                                isTBDTV
+                                    ? "bg-slate-800/80 text-slate-400 border-slate-700"
+                                    : "bg-sky-950/80 text-sky-300 border-sky-800/80"
+                            }">
+                                <i class="fa-solid fa-tv text-[11px] ${isTBDTV ? "text-slate-500" : "text-sky-400"}"></i>
+                                <span>${tvText}</span>
+                           </div>`;
+
+                    return `
+                        <div onclick="openGameModal('${game.id}')" class="px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 transition cursor-pointer border-b last:border-b-0 border-slate-800/80 ${rowBgClass}">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <span class="w-1.5 h-11 rounded-full shrink-0" style="background-color: ${barColor};"></span>
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md text-white" style="background-color: ${team.primaryColor};">
+                                            <i class="fa-solid ${team.sportIcon} text-[10px]" style="color: ${team.accentColor};"></i>
+                                            ${team.shortName}
+                                        </span>
+                                        <span class="text-xs font-semibold text-slate-400">${team.league}</span>
+                                        ${game.note ? `<span class="text-xs font-semibold text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md border border-amber-500/30">${game.note}</span>` : ""}
+                                    </div>
+                                    <div class="text-sm sm:text-base font-bold text-white mt-1 truncate">
+                                        <span class="text-slate-400 font-semibold mr-1">${game.homeAway}</span>${game.opponent}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Score/TV Badge + Time & Venue -->
+                            <div class="flex flex-wrap sm:flex-nowrap items-center justify-between md:justify-end gap-3 sm:gap-5 pl-5 md:pl-0 shrink-0">
+                                ${rightBadgeHtml}
+
+                                <div class="text-right">
+                                    <div class="text-xs sm:text-sm font-bold text-slate-100">${outcome.hasScore ? `TV: ${tvText}` : timeDisplay}</div>
+                                    <div class="text-xs text-slate-400 mt-0.5">
+                                        <i class="fa-solid fa-location-dot text-[10px] mr-1 text-slate-500"></i>${game.venue}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                daySection.innerHTML = headerHtml + rowsHtml;
+                container.appendChild(daySection);
+            });
+        }
+
+        // Master Render Update
+        function render() {
+            const currentMonth = MONTHS[state.currentMonthIdx];
+            document.getElementById("current-month-label").textContent = currentMonth.label;
+
+            // Update Prev/Next button states
+            document.getElementById("prev-month-btn").disabled = state.currentMonthIdx === 0;
+            document.getElementById("next-month-btn").disabled = state.currentMonthIdx === MONTHS.length - 1;
+
+            // Sync view toggle buttons with active state (including responsive default)
+            const gridBtn = document.getElementById("view-grid-btn");
+            const listBtn = document.getElementById("view-list-btn");
+            if (state.viewMode === "grid") {
+                gridBtn.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white shadow-sm transition cursor-pointer";
+                listBtn.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer";
+            } else {
+                listBtn.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white shadow-sm transition cursor-pointer";
+                gridBtn.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer";
+            }
+
+            renderTeamFilters();
+            renderStandingsStrip();
+            renderQuickMonths();
+            renderLegend();
+
+            const gridContainer = document.getElementById("grid-view-container");
+            const listContainer = document.getElementById("list-view-container");
+
+            if (state.viewMode === "grid") {
+                gridContainer.classList.remove("hidden");
+                listContainer.classList.add("hidden");
+                renderGridView();
+            } else {
+                gridContainer.classList.add("hidden");
+                listContainer.classList.remove("hidden");
+                renderListView();
+            }
+        }
+        // Modal 1: Game Details & Scoreboard Modal Logic
+        function openGameModal(gameId) {
+            const game = state.games.find(g => g.id === gameId);
+            if (!game) return;
+
+            state.activeModalGameId = gameId;
+            const team = TEAMS[game.teamId];
+            const outcome = getGameOutcome(game);
+
+            const banner = document.getElementById("modal-banner");
+            banner.style.backgroundColor = team.primaryColor;
+
+            document.getElementById("modal-league").textContent = team.league;
+            document.getElementById("modal-status-badge").textContent = game.homeAway === "vs" ? "HOME GAME" : "AWAY GAME";
+            document.getElementById("modal-team-name").textContent = team.name;
+            document.getElementById("modal-matchup").textContent = `${game.homeAway} ${game.opponent}`;
+
+            // Configure Scoreboard Display vs Score Editor
+            const sbBox = document.getElementById("modal-scoreboard-box");
+            const scoreEditor = document.getElementById("modal-score-editor");
+            const logPrompt = document.getElementById("modal-log-score-prompt");
+            scoreEditor.classList.add("hidden");
+
+            document.getElementById("edit-team-score-label").textContent = `${team.shortName} Score`;
+            document.getElementById("edit-opp-score-label").textContent = `${game.opponent} Score`;
+            document.getElementById("edit-team-score").value = typeof game.teamScore === "number" ? game.teamScore : "";
+            document.getElementById("edit-opp-score").value = typeof game.oppScore === "number" ? game.oppScore : "";
+
+            if (outcome.hasScore) {
+                sbBox.classList.remove("hidden");
+                logPrompt.classList.add("hidden");
+
+                const outcomePill = document.getElementById("modal-outcome-pill");
+                if (outcome.isWin) {
+                    sbBox.className = "rounded-xl border border-emerald-500/40 bg-emerald-950/35 p-4";
+                    outcomePill.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500 text-slate-950";
+                    outcomePill.textContent = "WIN • FINAL";
+                } else if (outcome.isLoss) {
+                    sbBox.className = "rounded-xl border border-rose-500/40 bg-rose-950/35 p-4";
+                    outcomePill.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-500 text-white";
+                    outcomePill.textContent = "LOSS • FINAL";
+                } else {
+                    sbBox.className = "rounded-xl border border-amber-500/40 bg-amber-950/35 p-4";
+                    outcomePill.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950";
+                    outcomePill.textContent = "TIE • FINAL";
+                }
+
+                document.getElementById("sb-team-label").textContent = team.shortName;
+                document.getElementById("sb-team-score").textContent = game.teamScore;
+                document.getElementById("sb-team-score").className = `text-2xl sm:text-3xl font-extrabold mt-0.5 ${outcome.isWin ? "text-emerald-400" : "text-white"}`;
+
+                document.getElementById("sb-opp-label").textContent = game.opponent;
+                document.getElementById("sb-opp-score").textContent = game.oppScore;
+                document.getElementById("sb-opp-score").className = `text-2xl sm:text-3xl font-extrabold mt-0.5 ${outcome.isLoss ? "text-rose-400" : "text-slate-300"}`;
+            } else {
+                sbBox.classList.add("hidden");
+                logPrompt.classList.remove("hidden");
+            }
+            
+            const timeLabel = game.time === "TBD" ? "Time TBD" : `${game.time} EST`;
+            document.getElementById("modal-datetime").textContent = `${formatFullDate(game.date)} • ${timeLabel}`;
+            
+            const tvBadge = document.getElementById("modal-tv");
+            const tvChannel = game.tv || "TBD";
+            tvBadge.textContent = tvChannel;
+            if (tvChannel === "TBD") {
+                tvBadge.className = "inline-flex items-center gap-1.5 text-sm font-bold text-slate-300 bg-slate-800 border border-slate-700 px-2.5 py-0.5 rounded-lg mt-1";
+            } else {
+                tvBadge.className = "inline-flex items-center gap-1.5 text-sm font-bold text-sky-300 bg-sky-950/70 border border-sky-800/70 px-2.5 py-0.5 rounded-lg mt-1";
+            }
+
+            document.getElementById("modal-venue").textContent = game.venue;
+
+            const notesRow = document.getElementById("modal-notes-row");
+            if (game.note) {
+                notesRow.classList.remove("hidden");
+                document.getElementById("modal-notes").textContent = game.note;
+            } else {
+                notesRow.classList.add("hidden");
+            }
+
+            const deleteBtn = document.getElementById("modal-delete-btn");
+            if (game.isCustom) {
+                deleteBtn.classList.remove("hidden");
+            } else {
+                deleteBtn.classList.add("hidden");
+            }
+
+            document.getElementById("modal-ics-btn").onclick = () => downloadSingleGameICS(game);
+
+            const modal = document.getElementById("game-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function toggleScoreEditor(show) {
+            const editor = document.getElementById("modal-score-editor");
+            const prompt = document.getElementById("modal-log-score-prompt");
+            const sbBox = document.getElementById("modal-scoreboard-box");
+            const game = state.games.find(g => g.id === state.activeModalGameId);
+
+            if (show) {
+                editor.classList.remove("hidden");
+                prompt.classList.add("hidden");
+            } else {
+                editor.classList.add("hidden");
+                if (game && getGameOutcome(game).hasScore) {
+                    sbBox.classList.remove("hidden");
+                } else {
+                    prompt.classList.remove("hidden");
+                }
+            }
+        }
+
+        function saveGameScore() {
+            const game = state.games.find(g => g.id === state.activeModalGameId);
+            if (!game) return;
+
+            const tScoreRaw = document.getElementById("edit-team-score").value;
+            const oScoreRaw = document.getElementById("edit-opp-score").value;
+
+            if (tScoreRaw === "" || oScoreRaw === "") {
+                showToast("Enter both scores to save");
+                return;
+            }
+
+            game.teamScore = parseInt(tScoreRaw, 10);
+            game.oppScore = parseInt(oScoreRaw, 10);
+            game.scoreCleared = false;
+
+            saveGamesState();
+            render();
+            openGameModal(game.id);
+            const outcome = getGameOutcome(game);
+            showToast(`Saved final score: ${outcome.scoreStr}`);
+        }
+
+        function clearGameScore() {
+            const game = state.games.find(g => g.id === state.activeModalGameId);
+            if (!game) return;
+
+            delete game.teamScore;
+            delete game.oppScore;
+            game.scoreCleared = true;
+
+            saveGamesState();
+            render();
+            openGameModal(game.id);
+            showToast("Score cleared");
+        }
+
+        function deleteCurrentCustomGame() {
+            if (!state.activeModalGameId) return;
+            state.games = state.games.filter(g => g.id !== state.activeModalGameId);
+            saveGamesState();
+            closeModal("game-modal");
+            render();
+            showToast("Custom game removed");
+        }
+
+        // Modal 2: Add Game Modal Logic
+        function openAddGameModal(preselectTeamId = "rays") {
+            const select = document.getElementById("input-team");
+            select.innerHTML = Object.values(TEAMS).map(t => `
+                <option value="${t.id}" ${t.id === preselectTeamId ? "selected" : ""}>
+                    ${t.name} (${t.league})
+                </option>
+            `).join("");
+
+            const modal = document.getElementById("add-game-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function handleAddGame(e) {
+            e.preventDefault();
+            const teamId = document.getElementById("input-team").value;
+            const homeAway = document.getElementById("input-homeaway").value;
+            const opponent = document.getElementById("input-opponent").value.trim();
+            const date = document.getElementById("input-date").value;
+            const time = document.getElementById("input-time").value.trim();
+            const tv = document.getElementById("input-tv").value.trim() || "TBD";
+            const venue = document.getElementById("input-venue").value.trim();
+            const tScoreRaw = document.getElementById("input-team-score").value;
+            const oScoreRaw = document.getElementById("input-opp-score").value;
+
+            if (!opponent || !date || !time || !venue) return;
+
+            const newGame = {
+                id: "custom-" + Date.now(),
+                teamId,
+                date,
+                time,
+                homeAway,
+                opponent,
+                tv,
+                venue,
+                isCustom: true
+            };
+
+            if (tScoreRaw !== "" && oScoreRaw !== "") {
+                newGame.teamScore = parseInt(tScoreRaw, 10);
+                newGame.oppScore = parseInt(oScoreRaw, 10);
+            }
+
+            state.games.push(newGame);
+            state.selectedTeams.add(teamId);
+            saveGamesState();
+
+            // Automatically switch to the month of the newly added game if it matches our 4 months
+            const [y, m] = date.split("-").map(Number);
+            const matchedMonthIdx = MONTHS.findIndex(item => item.year === y && item.month === (m - 1));
+            if (matchedMonthIdx !== -1) {
+                state.currentMonthIdx = matchedMonthIdx;
+            }
+
+            closeModal("add-game-modal");
+            document.getElementById("add-game-form").reset();
+            render();
+            showToast(`Added ${TEAMS[teamId].shortName} ${homeAway} ${opponent}`);
+        }
+
+        function selectAllTeams() {
+            state.selectedTeams = new Set(Object.keys(TEAMS));
+            render();
+        }
+
+        function clearAllTeams() {
+            state.selectedTeams.clear();
+            render();
+        }
+
+        // Navigation Actions
+        function changeMonth(delta) {
+            const nextIdx = state.currentMonthIdx + delta;
+            if (nextIdx >= 0 && nextIdx < MONTHS.length) {
+                state.currentMonthIdx = nextIdx;
+                render();
+            }
+        }
+
+        function setMonthIndex(idx) {
+            state.currentMonthIdx = idx;
+            render();
+        }
+
+        function goToToday() {
+            state.currentMonthIdx = 0; // Dec 2026
+            render();
+            showToast("Jumped to December 2026 (Today: Dec 4)");
+        }
+
+        function setView(mode) {
+            state.viewMode = mode;
+            render();
+        }
+
+        // Modal 3: Embed & Download Standalone HTML
+        function openEmbedModal() {
+            const modal = document.getElementById("embed-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function copyEmbedSnippet() {
+            const textarea = document.getElementById("embed-snippet");
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+            document.execCommand("copy");
+            document.getElementById("copy-embed-label").textContent = "Copied!";
+            showToast("iFrame embed snippet copied to clipboard");
+            setTimeout(() => {
+                document.getElementById("copy-embed-label").textContent = "Copy iFrame Code";
+            }, 2500);
+        }
+
+        function downloadStandaloneHTML() {
+            const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "sports-calendar.html";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("Downloaded sports-calendar.html");
+        }
+
+        // .ICS Calendar File Export Helpers
+        function formatICSDateTime(dateStr, timeStr) {
+            const cleanDate = dateStr.replace(/-/g, "");
+            const mins = parseTimeToMinutes(timeStr);
+            const hh = String(Math.floor(mins / 60)).padStart(2, "0");
+            const mm = String(mins % 60).padStart(2, "0");
+            // Default 2.5 hour event duration
+            const endMins = mins + 150;
+            const endHh = String(Math.min(23, Math.floor(endMins / 60))).padStart(2, "0");
+            const endMm = String(endMins % 60).padStart(2, "0");
+            return {
+                start: `${cleanDate}T${hh}${mm}00`,
+                end: `${cleanDate}T${endHh}${endMm}00`
+            };
+        }
+
+        function buildICSContent(gamesList) {
+            const lines = [
+                "BEGIN:VCALENDAR",
+                "VERSION:2.0",
+                "PRODID:-//My Sports Schedule Calendar//EN",
+                "CALSCALE:GREGORIAN",
+                "METHOD:PUBLISH"
+            ];
+
+            gamesList.forEach(game => {
+                const team = TEAMS[game.teamId];
+                const outcome = getGameOutcome(game);
+                const { start, end } = formatICSDateTime(game.date, game.time);
+                const tvChannel = game.tv || "TBD";
+                const scoreSuffix = outcome.hasScore ? ` [FINAL: ${outcome.scoreStr}]` : "";
+                const summary = `${team.shortName} ${game.homeAway} ${game.opponent} (${team.league})${scoreSuffix}`;
+                const description = `${team.name} ${game.homeAway} ${game.opponent} - ${game.time === "TBD" ? "Time TBD" : game.time + " EST"} | TV: ${tvChannel}${scoreSuffix}${game.note ? " (" + game.note + ")" : ""}`;
+
+                lines.push(
+                    "BEGIN:VEVENT",
+                    `UID:${game.id}@mysportscalendar.local`,
+                    `DTSTAMP:20261204T140000Z`,
+                    `DTSTART;TZID=America/New_York:${start}`,
+                    `DTEND;TZID=America/New_York:${end}`,
+                    `SUMMARY:${summary}`,
+                    `LOCATION:${game.venue}`,
+                    `DESCRIPTION:${description}`,
+                    "END:VEVENT"
+                );
+            });
+
+            lines.push("END:VCALENDAR");
+            return lines.join("\r\n");
+        }
+
+        function triggerICSDownload(icsText, filename) {
+            const blob = new Blob([icsText], { type: "text/calendar;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadSingleGameICS(game) {
+            const team = TEAMS[game.teamId];
+            const ics = buildICSContent([game]);
+            triggerICSDownload(ics, `${team.id}-${game.date}.ics`);
+            showToast(`Exported ${team.shortName} game (.ics)`);
+        }
+
+        function exportAllICS() {
+            const filtered = getFilteredGames();
+            if (filtered.length === 0) {
+                showToast("Select at least one team with games to export");
+                return;
+            }
+            const ics = buildICSContent(filtered);
+            triggerICSDownload(ics, "my-sports-schedule-2026-2027.ics");
+            showToast(`Exported ${filtered.length} games to .ics`);
+        }
+
+        // Generic Modal Controls & Toast
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function closeModalOnBackdrop(event, modalId) {
+            if (event.target.id === modalId) {
+                closeModal(modalId);
+            }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                closeModal("game-modal");
+                closeModal("add-game-modal");
+                closeModal("embed-modal");
+            }
+        });
+
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            document.getElementById("toast-message").textContent = message;
+            toast.classList.remove("translate-y-20", "opacity-0");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add("translate-y-20", "opacity-0");
+            }, 3000);
+        }
+
+        // Initialize on load
+        window.addEventListener("DOMContentLoaded", () => {
+            loadGames();
+            render();
+        });
+    </script>
+</body>
+</html>
